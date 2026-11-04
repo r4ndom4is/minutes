@@ -987,6 +987,9 @@
   .pe-chip { border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font-size: var(--fs-xs); font-weight: var(--fw-sm-bold); padding: var(--sp-xs) var(--sp-lg); border-radius: var(--r-pill); cursor: pointer; }
   .pe-chip:active { background: var(--accent); border-color: var(--accent); }
   .pe-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pe-add .pe-chip { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+  .pe-add .pe-chip .ic { flex: 0 0 auto; width: 14px; height: 14px; color: var(--muted); }
+  .pe-add .pe-chip:active .ic { color: inherit; }
 /* Add sheet: the challenge on screen is always logged to; others are optional copies. */
 /* Pencil first, then one line of pinned chips that scrolls sideways; the inset keeps focus rings unclipped. */
   .log-pick { margin-bottom: var(--sp-4xl); }
@@ -4120,6 +4123,20 @@
                 </div>
               </template>
             </div>
+
+            <!-- Members join this month and next themselves; an ended month that
+                 still takes minutes can only be joined from here. Only people
+                 already approved in the challenge can be added. -->
+            <template x-if="$store.s.participantEditor.addable.length">
+              <div>
+                <div class="mg-section-h" id="peAddTitle" x-text="$store.s.participantEditor.addTitle"></div>
+                <div class="pe-chips pe-add" id="participantAdd" role="group" aria-labelledby="peAddTitle">
+                  <template x-for="p in $store.s.participantEditor.addable" :key="p.uid">
+                    <button type="button" class="pe-chip" :aria-label="'Add ' + p.name + ' to ' + $store.s.participantEditor.monthName" @click="$store.s.act.addParticipant(p.uid)"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span x-text="p.name"></span></button>
+                  </template>
+                </div>
+              </div>
+            </template>
           </div>
         </template>
 
@@ -4209,7 +4226,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "18.7";
+  var VERSION = "18.8";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -4541,6 +4558,10 @@
     return before + 1;
   }
   function nextMonthKey() { var n = new Date(); return monthKeyOf(new Date(n.getFullYear(), n.getMonth() + 1, 1)); }
+  // Members may only join or leave this month's and next month's rounds
+  // themselves; the server refuses anything else. An ended month that still
+  // takes minutes needs whoever runs the challenge to add them.
+  function selfJoinMonth(key) { return key >= monthKeyOf(new Date()) && key <= nextMonthKey(); }
   // Every month key from the group's earliest through the current month.
   // Admins can always reach the previous month too (it's editable), even with no data yet.
   function allMonthKeysToCurrent() {
@@ -5540,7 +5561,12 @@
         guard("join", jOpen, "New member joining", isPastRound ? "Closed" : "", isPastRound ? ICON_LOCK_CLOSED : "", isPastRound),
         guard("log", lOpen, "Logging minutes", isFutureRound ? opensLbl : "", isFutureRound ? ICON_CLOCK : "", isFutureRound)
       ],
-      current: current.map(function (id) { var name = participantName(id, key); return { uid: id, name: name, initial: name.charAt(0).toUpperCase(), color: colorFor(id) }; })
+      current: current.map(function (id) { var name = participantName(id, key); return { uid: id, name: name, initial: name.charAt(0).toUpperCase(), color: colorFor(id) }; }),
+      // Approved challenge members who are not in this round yet. Only members:
+      // a round can't name an account the challenge has not let in.
+      addTitle: "Add to " + state.viewMonth.toLocaleString(undefined, { month: "long" }),
+      addable: approvedMembers(activeCid()).filter(function (id) { return current.indexOf(id) < 0; }).sort(byName)
+        .map(function (id) { return { uid: id, name: nameOf(id) }; })
     };
   });
 
@@ -5740,6 +5766,9 @@
     removeParticipant: function (id) {
       var key = monthKeyOf(state.viewMonth);
       removeParticipant(key, participantsFor(state.viewMonth), id);
+    },
+    addParticipant: function (id) {
+      addParticipant(monthKeyOf(state.viewMonth), participantsFor(state.viewMonth), id);
     },
     setRoundGuard: function (ev, kind, want) {
       var key = monthKeyOf(state.viewMonth);
@@ -9347,7 +9376,8 @@
     var key = date.slice(0, 7), round = (roundsByCid[cid] || {})[key], flags = roundFlagsFromData(round);
     var month = new Date(+key.slice(0, 4), (+key.slice(5, 7)) - 1, 1).toLocaleString(undefined, { month: "long" });
     var joined = !!(round && round.participants) && !!state.uid && round.participants.indexOf(state.uid) >= 0;
-    if (!joined && flags.joinOpen !== false) return { brief: "You haven't joined " + month + "'s round.", text: "You haven't joined " + month + "'s round yet.", key: key, month: month, join: true };
+    if (!joined && flags.joinOpen !== false && selfJoinMonth(key)) return { brief: "You haven't joined " + month + "'s round.", text: "You haven't joined " + month + "'s round yet.", key: key, month: month, join: true };
+    if (!joined && !selfJoinMonth(key)) return { brief: "You're not in " + month + "'s round.", text: month + " has ended, so you can't join its round yourself. Ask whoever runs it to add you." };
     if (!joined) return { brief: "You're not in " + month + "'s round.", text: "You're not in " + month + "'s round. Ask whoever runs it to add you." };
     if (flags.logOpen === false) return { brief: month + "'s round is locked.", text: month + "'s round is locked, so logging is closed." };
     return { brief: month + "'s round hasn't opened yet.", text: month + "'s round hasn't opened for logging yet." };
@@ -9366,7 +9396,7 @@
   function joinLogTarget(cid, key) {
     var round = (roundsByCid[cid] || {})[key], list = (round && round.participants) || [];
     if (!state.uid || list.indexOf(state.uid) >= 0) return;
-    if (roundFlagsFromData(round).joinOpen === false) { showToast("Joining is closed for this round.", "warn"); return; }
+    if (roundFlagsFromData(round).joinOpen === false || !selfJoinMonth(key)) { showToast("Joining is closed for this round.", "warn"); return; }
     commitChallenge(key, list.concat([state.uid]), cid);
     state.logTargetRev++;
   }
@@ -9610,11 +9640,28 @@
       console.error("Round save failed:", err);
       if (prev === null) delete rounds[key]; else rounds[key] = prev;
       renderAll();
-      showToast("Couldn't save. Check your connection and try again.", "danger");
+      showToast(roundSaveError(err, key, base.participants, newList), "danger");
     });
   }
-  // People join a round themselves. Managers can only take someone out: adding
-  // by name predates challenge-scoped accounts and could not save.
+  // A refusal is not a connection problem: requireConnection() already caught
+  // being offline, so saying "check your connection" sent people looking for a
+  // fault they did not have. Name what was refused and who can do it instead.
+  function roundSaveError(err, key, before, after) {
+    var code = err && err.code;
+    if (code !== "permission-denied" && code !== "PERMISSION_DENIED") return "Couldn't save. Check your connection and try again.";
+    var month = keyToDate(key).toLocaleString(undefined, { month: "long" });
+    var me = state.uid;
+    if (me && after.indexOf(me) >= 0 && before.indexOf(me) < 0) return "You can't join " + month + "'s round yourself. Ask whoever runs the challenge to add you.";
+    if (me && before.indexOf(me) >= 0 && after.indexOf(me) < 0) return "You can't leave " + month + "'s round now. Joining has closed.";
+    return "Only whoever runs the challenge can change " + month + "'s round.";
+  }
+  // Members join this month or next themselves. Managers add or take out
+  // anyone already approved in the challenge, and only they can for a month
+  // that has ended but still takes minutes.
+  function addParticipant(key, current, id) {
+    if (current.indexOf(id) >= 0) return;
+    commitChallenge(key, current.concat([id]));
+  }
   function removeParticipant(key, current, id) {
     commitChallenge(key, current.filter(function (p) { return p !== id; }));
   }
@@ -9623,7 +9670,7 @@
 
   function toggleSelfParticipation() {
     var key = monthKeyOf(state.viewMonth);
-    if (!roundJoinOpen(key)) { showToast("Joining is closed for this round.", "warn"); return; }
+    if (!roundJoinOpen(key) || !selfJoinMonth(key)) { showToast("Joining is closed for this round.", "warn"); return; }
     var current = participantsFor(state.viewMonth);
     var monthName = state.viewMonth.toLocaleString(undefined, { month: "long" });
     if (isParticipant(state.uid, key)) {
@@ -9652,7 +9699,7 @@
   // state.viewMonth, so toggleSelfParticipation() is the wrong tool there.
   function joinRoundKey(key) {
     if (!state.uid || isParticipant(state.uid, key)) return;
-    if (!roundJoinOpen(key)) { showToast("Joining is closed for this round.", "warn"); return; }
+    if (!roundJoinOpen(key) || !selfJoinMonth(key)) { showToast("Joining is closed for this round.", "warn"); return; }
     commitChallenge(key, participantsFor(keyToDate(key)).concat([state.uid]));
     // commitChallenge -> renderAll -> updateLogGate, so the note and the Save
     // button both settle on their own. Nothing here has to close the modal.
@@ -9673,9 +9720,15 @@
       // themselves, so it gets a button instead of an instruction. It used to
       // read "Tap Join on the Challenges tab", which meant closing the modal,
       // going somewhere else, coming back and re-entering the minutes.
-      if (roundJoinOpen(mk)) {
+      if (roundJoinOpen(mk) && selfJoinMonth(mk)) {
         msg = "You haven't joined " + mName + "'s round yet.";
         action = { label: "Join " + mName, fn: function () { joinRoundKey(mk); } };
+      } else if (!selfJoinMonth(mk)) {
+        // An ended month still taking minutes: joining it was offered here and
+        // then refused by the server, which read as a connection fault.
+        msg = canApprove(activeCid())
+          ? "You're not in " + mName + "'s round. Add yourself from the challenge's Manage menu, then log your " + mName + " minutes here."
+          : mName + " has ended, so you can't join its round yourself. Ask whoever runs the challenge to add you, then log your " + mName + " minutes here.";
       } else {
         msg = "You're not in " + mName + "'s round, so you can't log for it. Ask whoever runs it to add you.";
       }
@@ -10906,6 +10959,20 @@
       if (JSON.stringify(data.names || null) !== JSON.stringify((before && before.names) || null)) return "A round's recorded names cannot change.";
       return "";
     }
+    // The rules' selfParticipation(): someone who does not run the challenge
+    // may only add or remove themselves, in this month or next, while joining
+    // is open. Refused with Firestore's code so the app words it the same way.
+    function selfRoundProblem(cid, key, before, after) {
+      if (meIsAdmin() || iOwn(cid)) return "";
+      var was = (before && before.participants) || [], now = after.participants || [];
+      var others = now.filter(function (id) { return was.indexOf(id) < 0; })
+        .concat(was.filter(function (id) { return now.indexOf(id) < 0; }))
+        .some(function (id) { return id !== state.uid; });
+      if (others) return "Only whoever runs the challenge can change someone else's round.";
+      if (!selfJoinMonth(key)) return "Members can only join this month's or next month's round.";
+      if (before && before.joinOpen === false) return "Joining is closed for this round.";
+      return "";
+    }
 
     function seed() {
       // Role-named logins so you can sign in as each access level to test the UI.
@@ -11083,6 +11150,8 @@
         var next = roundSavePayload(roundFlagsFromData(data), (data.participants || []).slice());
         var payload = mergeRoundChange(current, current && base, next);
         var problem = roundProblem(payload, current); if (problem) return reject(problem);
+        problem = selfRoundProblem(cid, key, current, payload);
+        if (problem) return Promise.reject(Object.assign(new Error(problem), { code: "permission-denied" }));
         roundsByCid[cid] = roundsByCid[cid] || {};
         roundsByCid[cid][key] = payload;
         refreshCid();

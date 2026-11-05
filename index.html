@@ -2100,6 +2100,7 @@
   .approve-row { display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-sm) 0; border-bottom: 1px solid var(--border); }
   .approve-row:last-child { border-bottom: none; }
   .approve-row .ar-name { flex: 1; min-width: 0; font-weight: var(--fw-sm-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.approve-row .ar-sub { display: block; font-size: var(--fs-2xs); font-weight: var(--fw-regular); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   .approve-row .ar-btn { border: none; border-radius: var(--r-pill); padding: var(--sp-xs) var(--sp-lg); font-weight: var(--fw-bold); font-size: var(--fs-2xs); cursor: pointer; }
   .approve-row .ar-approve { background: var(--accent); color: #fff; }
   .approve-row .ar-deny { background: var(--card-2); color: var(--text); border: 1px solid var(--border-2); }
@@ -4023,13 +4024,13 @@
           <template x-for="g in $store.s.approvals.groups" :key="g.cid">
             <div>
               <div class="approve-group" x-text="g.title"></div>
-              <template x-for="r in g.rows" :key="r.uid">
+              <template x-for="r in g.rows" :key="r.key">
                 <div class="approve-row">
                   <span class="dot" :style="'background:' + r.color" x-text="r.initial"></span>
-                  <span class="ar-name" x-text="r.name"></span>
+                  <span class="ar-name"><span x-text="r.name"></span><span class="ar-sub" x-show="r.sub" x-text="r.sub"></span></span>
                   <div class="bo-approval-actions">
-                    <button class="ar-btn ar-approve" @click="$store.s.act.approveRequest($event, g.cid, r.uid)">Approve</button>
-                    <button class="ar-btn ar-deny" @click="$store.s.act.denyRequest($event, g.cid, r.uid)">Deny</button>
+                    <button class="ar-btn ar-approve" @click="$store.s.act.approveRequest($event, g.cid, r.uid, r.month)" x-text="r.month ? 'Add' : 'Approve'">Approve</button>
+                    <button class="ar-btn ar-deny" @click="$store.s.act.denyRequest($event, g.cid, r.uid, r.month)">Deny</button>
                   </div>
                 </div>
               </template>
@@ -4146,12 +4147,12 @@
           <div>
             <div class="mg-section-h" x-text="$store.s.manage.pendingTitle"></div>
             <template x-if="$store.s.manage.noPending"><div class="blank blank--sm">None right now.</div></template>
-            <template x-for="r in $store.s.manage.pending" :key="r.uid">
+            <template x-for="r in $store.s.manage.pending" :key="r.key">
               <div class="approve-row">
                 <span class="dot" :style="'background:' + r.color" x-text="r.initial"></span>
-                <span class="ar-name" x-text="r.name"></span>
-                <button class="ar-btn ar-approve" @click="$store.s.act.approveRequest($event, $store.s.manage.cid, r.uid)">Approve</button>
-                <button class="ar-btn ar-deny" @click="$store.s.act.denyRequest($event, $store.s.manage.cid, r.uid)">Deny</button>
+                <span class="ar-name"><span x-text="r.name"></span><span class="ar-sub" x-show="r.sub" x-text="r.sub"></span></span>
+                <button class="ar-btn ar-approve" @click="$store.s.act.approveRequest($event, $store.s.manage.cid, r.uid, r.month)" x-text="r.month ? 'Add' : 'Approve'">Approve</button>
+                <button class="ar-btn ar-deny" @click="$store.s.act.denyRequest($event, $store.s.manage.cid, r.uid, r.month)">Deny</button>
               </div>
             </template>
 
@@ -4226,7 +4227,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "18.8";
+  var VERSION = "18.9";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -4248,6 +4249,7 @@
   var challMeta = {};       // cid -> { name, color, owner (uid), createdTs }
   var membersByCid = {};    // cid -> { uid: { uid, handle, role, status, ts } }
   var roundsByCid = {};     // cid -> { "YYYY-MM": { participants:[uid], joinOpen, logOpen, names? } }; names only on rounds from 18.2 and older
+  var roundRequestsByCid = {}; // cid -> { "uid_YYYY-MM": { uid, month, handle, ts } }: asks to join an ended round
   var nameBook = {};        // uid -> current handle, from member docs and the account directory
   var nameHints = {};       // uid -> handle as a round or entry recorded it; may predate a rename
 
@@ -4401,7 +4403,33 @@
     return Object.keys(mm).filter(function (id) { return mm[id].status === "pending"; }).sort(byName);
   }
   function pendingCount() {
-    return approvableCids().reduce(function (n, c) { return n + pendingFor(c).length; }, 0);
+    return approvableCids().reduce(function (n, c) { return n + pendingFor(c).length + roundRequestsFor(c).length; }, 0);
+  }
+  function previousMonthKey() { var n = new Date(); return monthKeyOf(new Date(n.getFullYear(), n.getMonth() - 1, 1)); }
+  // Asks still worth showing a manager: an approved member, the round that just
+  // ended still exists, and they aren't in it yet.
+  function roundRequestsFor(cid) {
+    var reqs = roundRequestsByCid[cid] || {}, mm = membersByCid[cid] || {}, rounds = roundsByCid[cid] || {};
+    var oldest = previousMonthKey();
+    return Object.keys(reqs).map(function (k) { return Object.assign({ key: k }, reqs[k]); })
+      .filter(function (r) {
+        var m = mm[r.uid], round = rounds[r.month];
+        return m && m.status === "approved" && r.month >= oldest && round &&
+          (round.participants || []).indexOf(r.uid) < 0;
+      })
+      .sort(function (a, b) { return byName(a.uid, b.uid) || (a.month < b.month ? -1 : a.month > b.month ? 1 : 0); });
+  }
+  function myRoundRequest(cid, month) {
+    return state.uid ? (roundRequestsByCid[cid] || {})[state.uid + "_" + month] || null : null;
+  }
+  // A member may ask to be added to the round that just ended when it still takes
+  // minutes. Whoever runs the challenge adds people directly instead.
+  function canAskForRound(cid, key) {
+    if (!state.uid || !cid || canApprove(cid) || key !== previousMonthKey()) return false;
+    if (myStatus(cid) !== "approved") return false;
+    var round = (roundsByCid[cid] || {})[key];
+    if (!round || (round.participants || []).indexOf(state.uid) >= 0) return false;
+    return roundFlagsFromData(round).logOpen !== false;
   }
   // The competing pool for the active challenge: its approved members' uids.
   function challengeMembers() { return approvedMembers(activeCid()); }
@@ -4998,7 +5026,7 @@
       ? "Showing your saved view. Updates will appear when connected."
       : "Connect to load your challenges.";
     if (Store && Store.firestoreBacked === true && hubDataReady()) {
-      return Object.keys(hubErrors).some(function (key) { return key !== "discovery" && !/^(members|rounds|entries|mine|private):/.test(key); })
+      return Object.keys(hubErrors).some(function (key) { return key !== "discovery" && !/^(members|rounds|entries|mine|private|requests|myrequest):/.test(key); })
         ? "Some challenge details couldn't be loaded. Reload to try again." : "";
     }
     if (Object.keys(hubErrors).length) return saved
@@ -5119,7 +5147,7 @@
     // leave members with no way out of a challenge at all. What they see INSIDE
     // is still gated; the gear is the door, not the permission.
     var can = meIsAdmin() || iOwn(cid);
-    var pend = can ? pendingFor(cid).length : 0;
+    var pend = can ? requestCount(cid) : 0;
     return { cid: cid, color: challColor(cid), pastel: challPastel(cid), name: challName(cid),
              canManage: can, canOpenMenu: can || myStatus(cid) === "approved",
              pendCount: pend,
@@ -5145,7 +5173,7 @@
       var failed = approved && !!Store.challengeFailed && Store.challengeFailed(cid);
       var st = approved && !loading ? challStanding(cid) : null;
       var canManage = admin || iOwn(cid);
-      var pend = canManage ? pendingFor(cid).length : 0;
+      var pend = canManage ? requestCount(cid) : 0;
       var pill = null;
       if (st) {
         if (!st.anyMins) pill = { cls: "muted", text: "New round" };
@@ -5625,21 +5653,32 @@
   view("approvals", function () {
     this.rev; this.me; this.activeCid;
     var groups = approvableCids()
-      .map(function (cid) { return { cid: cid, pending: pendingFor(cid) }; })
+      .map(function (cid) { return { cid: cid, pending: requestRows(cid) }; })
       .filter(function (g) { return g.pending.length; })
       .sort(function (a, b) { return challName(a.cid).localeCompare(challName(b.cid)); });
     var total = groups.reduce(function (n, g) { return n + g.pending.length; }, 0);
     return { total: total, title: "Pending requests · " + total,
-      groups: groups.map(function (g) { return { cid: g.cid, title: challName(g.cid), pastel: challPastel(g.cid), rows: g.pending.map(function (id) { return approveRowModel(id, g.cid); }) }; }) };
+      groups: groups.map(function (g) { return { cid: g.cid, title: challName(g.cid), pastel: challPastel(g.cid), rows: g.pending }; }) };
   });
 
-  function approveRowModel(id, cid) { var h = nameOf(id); return { uid: id, name: h, initial: h.charAt(0).toUpperCase(), color: colorFor(id, cid) }; }
+  function approveRowModel(id, cid) { var h = nameOf(id); return { key: id, uid: id, month: "", sub: "", name: h, initial: h.charAt(0).toUpperCase(), color: colorFor(id, cid) }; }
+  // Requests to join the challenge first, then asks to join a round that has ended.
+  function requestRows(cid) {
+    return pendingFor(cid).map(function (id) { return approveRowModel(id, cid); }).concat(
+      roundRequestsFor(cid).map(function (r) {
+        var row = approveRowModel(r.uid, cid);
+        row.key = r.key; row.month = r.month;
+        row.sub = "Asks to join " + keyToDate(r.month).toLocaleString(undefined, { month: "long" });
+        return row;
+      }));
+  }
+  function requestCount(cid) { return pendingFor(cid).length + roundRequestsFor(cid).length; }
 
   view("boChallenges", function () {
     this.rev; this.me;
     var cids = Object.keys(challMeta).sort(function (a, b) { return challName(a).localeCompare(challName(b)); });
     return { empty: !cids.length, rows: cids.map(function (cid) {
-      var owners = ownersOf(cid), pc = pendingFor(cid).length, memberCount = approvedMembers(cid).length;
+      var owners = ownersOf(cid), pc = requestCount(cid), memberCount = approvedMembers(cid).length;
       return {
         cid: cid, pastel: challPastel(cid), name: challName(cid),
         owners: memberCount + " member" + (memberCount === 1 ? "" : "s") + " · " + (owners.length ? ("Owners: " + owners.map(nameOf).join(", ")) : "No owners"),
@@ -5655,7 +5694,7 @@
     if (!cid)     return { cid: "", pastel: "", color: "", title: "Manage", canRename: false, canAdminister: false, pendingTitle: "Pending requests", pending: [], membersTitle: "Members", members: [], noPending: true, noMembers: true, privacy: null };
     var isAdm = meIsAdmin();
     var mineHere = myMember(cid), privacy = mineHere && mineHere.status === "approved" ? privacyModel(cid) : null;
-    var pend = pendingFor(cid);
+    var pend = requestRows(cid);
     var mm = membersByCid[cid] || {};
     var ownerCount = ownersOf(cid).length;
     var approved = Object.keys(mm).filter(function (id) { return mm[id].status === "approved"; }).sort(byName);
@@ -5686,7 +5725,7 @@
                    : "This round is locked, so you can't leave it now.",
       roundName: state.viewMonth.toLocaleString(undefined, { month: "long" }),
       pendingTitle: "Pending requests" + (pend.length ? " · " + pend.length : ""), noPending: !pend.length,
-      pending: pend.map(function (id) { return approveRowModel(id, cid); }),
+      pending: pend,
       membersTitle: "Members" + (approved.length ? " · " + approved.length : ""), noMembers: !approved.length,
       members: approved.map(function (id) {
         var isOwner = mm[id].role === "owner", h = nameOf(id);
@@ -5716,7 +5755,11 @@
       if (!before) requestAnimationFrame(function () { launchConfetti(el, "min"); });
     },
     celebrate: function (el) { launchConfetti(el, "full"); },
-    joinTile: function () { toggleSelfParticipation(); },
+    joinTile: function () {
+      var key = monthKeyOf(state.viewMonth);
+      if (canAskForRound(activeCid(), key)) { if (!myRoundRequest(activeCid(), key)) askForRound(activeCid(), key); return; }
+      toggleSelfParticipation();
+    },
     leaveRound: function () { toggleSelfParticipation(); },
     // Live only, and one switch at a time: it rewrites every entry of yours in
     // that challenge, so a second tap mid-way would only race the first.
@@ -5821,25 +5864,41 @@
       input.value = (input.value.trim().toLowerCase() === tag.toLowerCase()) ? "" : tag;
       state.editTagRev++;
     },
-    approveRequest: function (ev, cid, id) {
+    approveRequest: function (ev, cid, id, month) {
       if (!requireConnection()) return;
       var row = ev && ev.currentTarget && ev.currentTarget.parentNode;
       var bs = row ? row.querySelectorAll("button") : [];
       Array.prototype.forEach.call(bs, function (b) { b.disabled = true; });
+      function restore() { Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }
       var mm = membersByCid[cid] || {}, cur = mm[id] || {}, h = cur.handle || nameOf(id);
+      if (month) {
+        var monthName = keyToDate(month).toLocaleString(undefined, { month: "long" });
+        Store.approveRoundRequest(cid, id, month)
+          .then(function () { showToast(h + " added to " + monthName, "success"); })
+          .catch(function (e) { console.error(e); restore(); showToast(e && e.message && !e.code ? e.message : "Couldn't add " + h, "danger"); });
+        return;
+      }
       Store.setMember(cid, id, { handle: h, role: cur.role || "member", status: "approved", ts: cur.ts || Date.now() })
         .then(function () { showToast(h + " approved", "success"); })
-        .catch(function (e) { console.error(e); Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); showToast("Couldn't approve", "danger"); });
+        .catch(function (e) { console.error(e); restore(); showToast("Couldn't approve", "danger"); });
     },
-    denyRequest: function (ev, cid, id) {
+    denyRequest: function (ev, cid, id, month) {
       if (!requireConnection()) return;
       var row = ev && ev.currentTarget && ev.currentTarget.parentNode;
       var bs = row ? row.querySelectorAll("button") : [];
       Array.prototype.forEach.call(bs, function (b) { b.disabled = true; });
+      function restore() { Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }
       var h = ((membersByCid[cid] || {})[id] || {}).handle || nameOf(id);
+      if (month) {
+        var monthName = keyToDate(month).toLocaleString(undefined, { month: "long" });
+        Store.declineRoundRequest(cid, id, month)
+          .then(function () { showToast(h + "'s " + monthName + " request denied", "info"); })
+          .catch(function (e) { console.error(e); restore(); showToast("Couldn't deny", "danger"); });
+        return;
+      }
       Store.removeMember(cid, id)
         .then(function () { showToast(h + " denied", "info"); })
-        .catch(function (e) { console.error(e); Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); showToast("Couldn't deny", "danger"); });
+        .catch(function (e) { console.error(e); restore(); showToast("Couldn't deny", "danger"); });
     },
     toggleMemberAdmin: function (uid) { toggleAdmin(uid); },
     setOwnerRole: function (cid, id, makeOwner) { setOwnerRole(cid, id, makeOwner); },
@@ -7928,6 +7987,14 @@
     });
 
     var eligibleMonth = isCur || mKey === nextMonthKey();
+    if (allowJoinTile && !!state.me && canAskForRound(activeCid(), mKey)) {
+      var pastNm = monthDate.toLocaleString(undefined, { month: "long" });
+      var asked = !!myRoundRequest(activeCid(), mKey);
+      return { mode: "join", closed: asked, past: true, title: "Not in " + pastNm,
+               sub: escapeHtml(asked ? "Waiting for whoever runs the challenge to add you"
+                                     : pastNm + " has ended. Ask to be added to log your minutes"),
+               btn: asked ? "Requested" : "Ask to join" };
+    }
     var notInRound = allowJoinTile && !!state.me && !isParticipant(state.uid, mKey) &&
                      roundNumberOf(monthDate) >= 1 && eligibleMonth;
     if (notInRound) {
@@ -9377,6 +9444,11 @@
     var month = new Date(+key.slice(0, 4), (+key.slice(5, 7)) - 1, 1).toLocaleString(undefined, { month: "long" });
     var joined = !!(round && round.participants) && !!state.uid && round.participants.indexOf(state.uid) >= 0;
     if (!joined && flags.joinOpen !== false && selfJoinMonth(key)) return { brief: "You haven't joined " + month + "'s round.", text: "You haven't joined " + month + "'s round yet.", key: key, month: month, join: true };
+    if (!joined && !selfJoinMonth(key) && canAskForRound(cid, key)) {
+      return myRoundRequest(cid, key)
+        ? { brief: "You've asked to join " + month + ".", text: "You've asked to be added to " + month + "'s round. Once you're in, you can log your " + month + " minutes here." }
+        : { brief: "You're not in " + month + "'s round.", text: month + " has ended, so whoever runs it has to add you. Then you can log your " + month + " minutes here.", key: key, month: month, ask: true };
+    }
     if (!joined && !selfJoinMonth(key)) return { brief: "You're not in " + month + "'s round.", text: month + " has ended, so you can't join its round yourself. Ask whoever runs it to add you." };
     if (!joined) return { brief: "You're not in " + month + "'s round.", text: "You're not in " + month + "'s round. Ask whoever runs it to add you." };
     if (flags.logOpen === false) return { brief: month + "'s round is locked.", text: month + "'s round is locked, so logging is closed." };
@@ -9390,7 +9462,9 @@
         var info = logBlockInfo(cid, date), name = challName(cid);
         if (!info) return null;
         return { text: name + ": " + info.text, action: info.join ? { label: "Join " + info.month,
-          aria: "Join " + name + "'s " + info.month + " round", fn: function () { joinLogTarget(cid, info.key); } } : null };
+          aria: "Join " + name + "'s " + info.month + " round", fn: function () { joinLogTarget(cid, info.key); } }
+          : info.ask ? { label: "Ask to be added", aria: "Ask to be added to " + name + "'s " + info.month + " round",
+            fn: function () { askForRound(cid, info.key); } } : null };
       }).filter(Boolean);
   }
   function joinLogTarget(cid, key) {
@@ -9456,6 +9530,9 @@
   });
 
   function openAddModal() {
+    // Logging is interaction: a late result landing must not move the round
+    // (and so the default date and challenge chips) under an open sheet.
+    if (!state.landingResolved) { state.viewTouched = true; state.landingResolved = true; }
     setDate(addModalDefaultDate());
     document.getElementById("mins").value = "";
     document.getElementById("note").value = "";
@@ -9665,6 +9742,35 @@
   function removeParticipant(key, current, id) {
     commitChallenge(key, current.filter(function (p) { return p !== id; }));
   }
+  // A member asks whoever runs the challenge to add them to the round that just ended.
+  function askForRound(cid, key) {
+    if (!requireConnection()) return;
+    var month = keyToDate(key).toLocaleString(undefined, { month: "long" });
+    Store.requestRound(cid, key).then(function () {
+      showToast("Asked to join " + month + ". You can log once you're added.", "ok");
+    }).catch(function (err) {
+      var code = err && err.code;
+      showToast(code === "permission-denied" || code === "PERMISSION_DENIED"
+        ? "You can't ask to join " + month + " now. It may have closed to new minutes."
+        : "Couldn't send your request. Check your connection and try again.", "warn");
+    });
+  }
+  // The add-sheet text for a round the caller isn't in and can't join themselves.
+  function pastRoundNote(cid, key, monthName) {
+    if (canApprove(cid)) {
+      return { text: "You're not in " + monthName + "'s round. Add yourself from the challenge's Manage menu, then log your " + monthName + " minutes here." };
+    }
+    if (canAskForRound(cid, key)) {
+      if (myRoundRequest(cid, key)) {
+        return { text: "You've asked to be added to " + monthName + "'s round. Once you're in, you can log your " + monthName + " minutes here." };
+      }
+      return {
+        text: monthName + " has ended, so whoever runs the challenge has to add you. Then you can log your " + monthName + " minutes here.",
+        action: { label: "Ask to be added", fn: function () { askForRound(cid, key); } }
+      };
+    }
+    return { text: monthName + " has ended, so you can't join its round yourself. Ask whoever runs the challenge to add you, then log your " + monthName + " minutes here." };
+  }
 
   function renderParticipantEditor() { bump(); }
 
@@ -9726,9 +9832,9 @@
       } else if (!selfJoinMonth(mk)) {
         // An ended month still taking minutes: joining it was offered here and
         // then refused by the server, which read as a connection fault.
-        msg = canApprove(activeCid())
-          ? "You're not in " + mName + "'s round. Add yourself from the challenge's Manage menu, then log your " + mName + " minutes here."
-          : mName + " has ended, so you can't join its round yourself. Ask whoever runs the challenge to add you, then log your " + mName + " minutes here.";
+        var past = pastRoundNote(activeCid(), mk, mName);
+        msg = past.text;
+        action = past.action || null;
       } else {
         msg = "You're not in " + mName + "'s round, so you can't log for it. Ask whoever runs it to add you.";
       }
@@ -9740,7 +9846,8 @@
     var extra = logTargetNotes(dateVal), notes = extra;
     if (msg) {
       var name = challName(activeCid());
-      if (extra.length && action) action.aria = "Join " + name + "'s " + mName + " round";
+      if (extra.length && action) action.aria = action.label === "Ask to be added"
+        ? "Ask to be added to " + name + "'s " + mName + " round" : "Join " + name + "'s " + mName + " round";
       notes = [{ text: extra.length ? name + ": " + msg : msg, action: action }].concat(extra);
     }
     note.textContent = "";
@@ -10052,7 +10159,7 @@
       catalogIds = {}; pageCursor = null; accountDirectory = null; adminPending = {};
       membershipReady = false; catalogReady = false; pendingPages = false;
       state.discoverMore = false; state.discoverLoading = false; state.discoverError = "";
-      entriesAll = []; state.entries = []; challMeta = {}; membersByCid = {}; roundsByCid = {};
+      entriesAll = []; state.entries = []; challMeta = {}; membersByCid = {}; roundsByCid = {}; roundRequestsByCid = {};
       cache = { members: [], admins: [] };
       rosterLoaded = false; entriesNetReady = false; hubCatalogReady = false; hubErrors = {};
       hubOwner = null; hubSaved = null; hubStored = ""; hubComputed = null;
@@ -10134,9 +10241,11 @@
     function clearChallenge(cid) {
       Object.keys(listeners).forEach(function (key) {
         if (key === "members:" + cid || key === "rounds:" + cid ||
-            key === "mine:" + cid || key === "private:" + cid || key.indexOf("entries:" + cid + ":") === 0) stop(key);
+            key === "mine:" + cid || key === "private:" + cid || key.indexOf("entries:" + cid + ":") === 0 ||
+            key === "requests:" + cid || key.indexOf("myrequest:" + cid + ":") === 0) stop(key);
       });
       delete privateNotes[cid];
+      delete roundRequestsByCid[cid];
       membersByCid[cid] = administrator() && adminPending[cid] ? Object.assign({}, adminPending[cid]) : {};
       if (own[cid] && !denied[cid]) membersByCid[cid][own[cid].uid] = own[cid];
       roundsByCid[cid] = {};
@@ -10243,6 +10352,32 @@
         roundsByCid[cid] = rounds;
       });
     }
+    function validRoundRequest(id, data) {
+      return !!data && typeof data.uid === "string" && typeof data.month === "string" && id === data.uid + "_" + data.month;
+    }
+    // Everyone a manager could add to the round that just ended.
+    function subscribeRoundRequests(cid) {
+      watch("requests:" + cid, collection("challenges", cid, "roundRequests"), function (snapshot) {
+        if (!snapshot.size && snapshot.metadata.fromCache) return;
+        var rows = {};
+        snapshot.forEach(function (document) {
+          var data = document.data();
+          if (!validRoundRequest(document.id, data)) return;
+          rows[document.id] = { uid: data.uid, month: data.month, handle: data.handle, ts: data.ts };
+          learnHint(data.uid, data.handle);
+        });
+        roundRequestsByCid[cid] = rows;
+      });
+    }
+    // A member only reads their own ask, by id; the rules allow that before it exists.
+    function subscribeMyRoundRequest(cid, month) {
+      var id = signedUid() + "_" + month;
+      watch("myrequest:" + cid + ":" + month, reference("challenges", cid, "roundRequests", id), function (snapshot) {
+        var data = snapshot.exists() ? snapshot.data() : null, rows = {};
+        if (data && validRoundRequest(id, data)) rows[id] = { uid: data.uid, month: data.month, handle: data.handle, ts: data.ts };
+        roundRequestsByCid[cid] = rows;
+      });
+    }
     function syncScopes() {
       if (!profile) return;
       if (personalReady() && !catalogReady && !pendingPages && !state.discoverError) page();
@@ -10264,6 +10399,14 @@
         }
         if (logTargetCids[cid] && !summary && own[cid] && own[cid].status === "approved") {
           desired["rounds:" + cid] = true; subscribeRounds(cid);
+        }
+        if (summary && canApprove(cid)) {
+          // Past-round requests are secondary; keep them off the personal cards' startup path.
+          if (personalReady()) { desired["requests:" + cid] = true; subscribeRoundRequests(cid); }
+        } else if (own[cid] && own[cid].status === "approved" && !canApprove(cid) &&
+            (detail || cid === activeCid() || logTargetCids[cid])) {
+          var asked = "myrequest:" + cid + ":" + previousMonthKey();
+          desired[asked] = true; subscribeMyRoundRequest(cid, previousMonthKey());
         }
         if (own[cid] && own[cid].status === "approved") {
           var months = summary ? [monthKeyOf(new Date())] : [];
@@ -10312,10 +10455,13 @@
           function (snapshot) { entrySnapshot(key, cid, snapshot); healPrivacySoon(cid); });
       });
       Object.keys(listeners).forEach(function (key) {
-        if (/^(members|rounds|mine|entries|private):/.test(key) && !desired[key]) {
+        if (/^(members|rounds|mine|entries|private|requests|myrequest):/.test(key) && !desired[key]) {
           if (key.indexOf("private:") === 0) delete privateNotes[key.split(":")[1]];
           var cid = key.split(":")[1];
           stop(key);
+          if (/^(requests|myrequest):/.test(key) && !Object.keys(desired).some(function (k) {
+            return k === "requests:" + cid || k.indexOf("myrequest:" + cid + ":") === 0;
+          })) delete roundRequestsByCid[cid];
           if (key.indexOf("members:") === 0) {
             membersByCid[cid] = {};
             if (own[cid]) membersByCid[cid][own[cid].uid] = own[cid];
@@ -10339,7 +10485,7 @@
           if (!archived && snapshot.metadata.fromCache && profile) return;
           if (profile) {
             Object.keys(listeners).forEach(function (key) { if (key !== "profile") stop(key); });
-            own = {}; buckets = {}; membersByCid = {}; roundsByCid = {}; accountDirectory = null; adminPending = {};
+            own = {}; buckets = {}; membersByCid = {}; roundsByCid = {}; roundRequestsByCid = {}; accountDirectory = null; adminPending = {};
             cache = { members: [], admins: [] };
             membershipReady = false; catalogReady = false; hubCatalogReady = false;
             state.me = null; state.uid = null; state.signedIn = false;
@@ -10568,10 +10714,11 @@
       loginReady: personalReady,
       hubReady: personalReady,
       hubComplete: function () {
-        // Hidden notes are the caller's own overlay; the hub never waits on them.
+        // Hidden notes and asks to join an ended round are overlays; the hub never waits on them.
+        var overlay = /^(private|requests|myrequest):/;
         return catalogReady && membershipReady && !!profile && state.activityLoaded &&
-          !Object.keys(hubErrors).some(function (key) { return key.indexOf("private:") !== 0; }) &&
-          Object.keys(listeners).every(function (key) { return key.indexOf("private:") === 0 || listeners[key].ready; });
+          !Object.keys(hubErrors).some(function (key) { return !overlay.test(key); }) &&
+          Object.keys(listeners).every(function (key) { return overlay.test(key) || listeners[key].ready; });
       },
       challengeReady: function (cid) {
         return !denied[cid] && ready("members:" + cid) && ready("rounds:" + cid);
@@ -10689,6 +10836,42 @@
         // A returning member's privacy choice stays theirs; the rules refuse dropping it.
         if (own[cid] && own[cid].hideCategories === true) request.hideCategories = true;
         return fb.setDoc(reference("challenges", cid, "members", profile.uid), request);
+      },
+      // Asks whoever runs the challenge to add the caller to a round that has ended.
+      requestRound: function (cid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (!profile) return failure("Sign in before asking to join.");
+        if (offlineNow()) return failure("Needs a connection. Nothing has changed.");
+        return fb.setDoc(reference("challenges", cid, "roundRequests", profile.uid + "_" + month),
+          { uid: profile.uid, month: month, handle: profile.handle, ts: Date.now() });
+      },
+      approveRoundRequest: function (cid, memberUid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (offlineNow()) return failure("Needs a connection. Nothing has changed.");
+        var roundRef = reference("challenges", cid, "rounds", month);
+        var memberRef = reference("challenges", cid, "members", memberUid);
+        var requestRef = reference("challenges", cid, "roundRequests", memberUid + "_" + month);
+        var outcome = null;
+        return fb.runTransaction(fb.db, function (transaction) {
+          return Promise.all([transaction.get(roundRef), transaction.get(memberRef)]).then(function (results) {
+            var round = results[0], member = results[1];
+            transaction.delete(requestRef);
+            if (!round.exists()) { outcome = "That round no longer exists."; return; }
+            if (!member.exists() || member.data().status !== "approved") { outcome = "They're no longer a member of this challenge."; return; }
+            var data = round.data(), participants = data.participants || [];
+            if (participants.indexOf(memberUid) >= 0) return;
+            transaction.set(roundRef, mergeRoundChange(data, data,
+              Object.assign({}, data, { participants: participants.concat([memberUid]) })));
+            if (challMeta[cid] && month < challMeta[cid].firstMonth) {
+              transaction.update(reference("challenges", cid), { firstMonth: month });
+            }
+          });
+        }).then(function () { if (outcome) throw new Error(outcome); });
+      },
+      declineRoundRequest: function (cid, memberUid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (offlineNow()) return failure("Needs a connection. Nothing has changed.");
+        return fb.deleteDoc(reference("challenges", cid, "roundRequests", memberUid + "_" + month));
       },
       // Live only: every entry the caller ever logged here moves in one go, and
       // a half-applied switch is healed by the next fresh load.
@@ -10884,6 +11067,9 @@
     setAccountRole: notConnected,
     saveRound: notConnected,
     requestJoin: notConnected,
+    requestRound: notConnected,
+    approveRoundRequest: notConnected,
+    declineRoundRequest: notConnected,
     setCategoryPrivacy: notConnected,
     setMember: notConnected,
     removeMember: notConnected,
@@ -11005,6 +11191,7 @@
       ]);
 
       roundsByCid = {};
+      roundRequestsByCid = {};
       roundsByCid[FOUNDING_CID] = {
         "2026-07": round({ joinOpen: false, logOpen: false }, ["AdminOwner", "Owner", "Admin", "User", "Rookie"]),
         "2026-08": round({ joinOpen: true, logOpen: true }, ["AdminOwner", "Owner", "Admin", "User", "Rookie"])
@@ -11162,6 +11349,46 @@
         if (!state.uid) return reject("Sign in before requesting membership.");
         membersByCid[cid] = membersByCid[cid] || {};
         membersByCid[cid][state.uid] = { uid: state.uid, cid: cid, handle: state.me, role: "member", status: "pending", ts: Date.now() };
+        refreshCid();
+        return Promise.resolve();
+      },
+      // The rules' roundRequests block: an approved member who isn't in the
+      // round that just ended may ask once; only its managers add or decline.
+      requestRound: function (cid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (!state.uid) return reject("Sign in before asking to join.");
+        if (offlineNow()) return reject("Needs a connection. Nothing has changed.");
+        var member = (membersByCid[cid] || {})[state.uid], round = (roundsByCid[cid] || {})[month];
+        var denied = !member || member.status !== "approved" ? "Join this challenge first."
+          : month !== previousMonthKey() ? "You can only ask to join the round that just ended."
+          : !round ? "That round doesn't exist."
+          : (round.participants || []).indexOf(state.uid) >= 0 ? "You're already in that round."
+          : round.logOpen === false ? "That round no longer takes minutes." : "";
+        if (denied) return Promise.reject(Object.assign(new Error(denied), { code: "permission-denied" }));
+        roundRequestsByCid[cid] = roundRequestsByCid[cid] || {};
+        roundRequestsByCid[cid][state.uid + "_" + month] = { uid: state.uid, month: month, handle: state.me, ts: Date.now() };
+        refreshCid();
+        return Promise.resolve();
+      },
+      approveRoundRequest: function (cid, memberUid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (!canApprove(cid)) return Promise.reject(Object.assign(new Error("Only whoever runs the challenge can add people."), { code: "permission-denied" }));
+        var reqs = roundRequestsByCid[cid] || {}, round = (roundsByCid[cid] || {})[month];
+        var member = (membersByCid[cid] || {})[memberUid];
+        delete reqs[memberUid + "_" + month];
+        refreshCid();
+        if (!round) return reject("That round no longer exists.");
+        if (!member || member.status !== "approved") return reject("They're no longer a member of this challenge.");
+        if ((round.participants || []).indexOf(memberUid) < 0) {
+          roundsByCid[cid][month] = Object.assign({}, round, { participants: round.participants.concat([memberUid]) });
+          refreshCid();
+        }
+        return Promise.resolve();
+      },
+      declineRoundRequest: function (cid, memberUid, month) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (!canApprove(cid)) return Promise.reject(Object.assign(new Error("Only whoever runs the challenge can decline."), { code: "permission-denied" }));
+        delete (roundRequestsByCid[cid] || {})[memberUid + "_" + month];
         refreshCid();
         return Promise.resolve();
       },

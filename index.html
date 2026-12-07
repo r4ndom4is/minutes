@@ -1550,7 +1550,7 @@
   .member { display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-md) 0; border-bottom: 1px solid var(--border); }
   .member:last-child { border-bottom: none; }
   .member .mname { flex: 1; font-size: var(--fs-md); font-weight: var(--fw-sm-bold); }
-  .member .roletoggle { font-size: var(--fs-4xs); font-weight: var(--fw-black); letter-spacing: var(--ls-wider); text-transform: uppercase; padding: var(--sp-xs) var(--sp-md); border-radius: var(--r-xs); border: 1px solid var(--border-2); background: var(--card-2); color: var(--muted); cursor: pointer; flex: 0 0 auto; }
+  .member .roletoggle, .bo-chall .roletoggle { font-size: var(--fs-4xs); font-weight: var(--fw-black); letter-spacing: var(--ls-wider); text-transform: uppercase; padding: var(--sp-xs) var(--sp-md); border-radius: var(--r-xs); border: 1px solid var(--border-2); background: var(--card-2); color: var(--muted); cursor: pointer; flex: 0 0 auto; }
   .member .roletoggle.on { background: var(--tint-accent); color: var(--tint-accent-fg); border-color: var(--border-2); }
   /* ---- FEEDBACK ---------------------------------------------------------
      One message component and one empty-state component for the whole app.
@@ -2664,6 +2664,7 @@
     min-width: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere;
   }
   #backofficeView .bo-chall-name { font-weight: var(--fw-sm-bold); }
+  #backofficeView .bo-chall-state { font-weight: var(--fw-bold); color: var(--text); }
   #backofficeView .approve-group { font-size: var(--fs-sm); font-weight: var(--fw-sm-bold);
     letter-spacing: normal; text-transform: none; padding: var(--sp-sm) 0; }
   .bo-approval-actions { display: flex; flex: 0 0 auto; gap: var(--sp-sm); }
@@ -2829,7 +2830,25 @@
   .wn-page .wn-list { padding: 0; }
   .wn-page .wn-small { margin-left: 0; margin-right: 0; }
   .wn-end { margin: var(--sp-5xl) 0 var(--sp-3xl); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-normal); }
-  :is(#whatsNewModal, #whatsNewPage) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  :is(#whatsNewModal, #whatsNewPage, #diagnosticsPage) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* Device & connection: a quiet read-out. Rows are label/value pairs separated
+     by space only; the one callout carries any colour. */
+  #diagnosticsPage { color: var(--text); }
+  .diag-intro, .diag-loading { margin: 0 0 var(--sp-3xl); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-normal); }
+  .diag-issues ul { margin: var(--sp-sm) 0 0; padding-left: var(--sp-xl); }
+  .diag-issues li + li { margin-top: var(--sp-sm); }
+  .diag-issues li b { display: block; }
+  .diag-section { margin-top: var(--sp-4xl); }
+  .diag-rows { margin: 0; }
+  .diag-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: var(--sp-lg); align-items: baseline; padding: var(--sp-md) 0; }
+  .diag-row dt { color: var(--muted); font-size: var(--fs-sm); }
+  .diag-row dd { margin: 0; max-width: 60vw; font-weight: var(--fw-sm-bold); text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .diag-hint { display: block; margin-top: var(--sp-2xs); font-size: var(--fs-xs); line-height: var(--lh-normal); }
+  .diag-actions { display: flex; flex-direction: column; gap: var(--sp-md); margin-top: var(--sp-5xl); }
+  .diag-actions .mbtn { flex: none; width: 100%; }
+  #diagnosticsPage .mbtn.primary { color: var(--on-accent); }
+  #diagnosticsPage .mbtn.primary:hover { background: var(--accent-hover); }
+  #diagnosticsPage .mbtn.primary:active { background: var(--accent-pressed); }
   #nameModal { color: var(--text); }
   #nameModal input { min-height: 48px; border-color: var(--field-edge); caret-color: var(--accent); }
   #nameModal .mbtn.primary { color: var(--on-accent); }
@@ -3649,6 +3668,11 @@
           <span class="settings-hint" x-text="$store.s.whatsNewModel.hint"></span></span>
           <svg class="ic" aria-hidden="true"><use href="#i-caret-right"/></svg>
         </button>
+        <button type="button" class="settings-admin" id="youDiagnostics" @click="$store.s.act.openDiagnostics()">
+          <span class="settings-copy"><span class="settings-label">Device &amp; connection</span>
+          <span class="settings-hint">Help sort out sign-in or sync trouble</span></span>
+          <svg class="ic" aria-hidden="true"><use href="#i-caret-right"/></svg>
+        </button>
         <button type="button" class="settings-admin" id="youBackoffice" x-show="$store.s.you.canAdmin">
           <span class="settings-copy"><span class="settings-label">Backoffice</span>
           <span class="settings-hint">Manage challenges and members</span></span>
@@ -4011,6 +4035,48 @@
       <p class="wn-end">That&rsquo;s where the story starts. Earlier updates were too boring to write down.</p>
     </div>
   </div>
+  <div class="modal-overlay wn-page-overlay" id="diagnosticsPage" :class="{ show: $store.s.diag.open }">
+    <div class="modal wn-page" role="dialog" aria-modal="true" aria-labelledby="diagTitle" aria-describedby="diagIntro">
+      <div class="wn-pagehead">
+        <button type="button" class="rh-back" id="diagBack" aria-label="Back" data-modal-focus @click="$store.s.act.closeDiagnostics()"><svg class="ic" aria-hidden="true"><use href="#i-caret-left"/></svg></button>
+        <h1 id="diagTitle">Device &amp; connection</h1>
+      </div>
+      <p class="diag-intro" id="diagIntro">What Minutes can see on this phone. Nothing here is sent anywhere unless you copy it.</p>
+      <p class="diag-loading" x-show="!$store.s.diag.ready" role="status">Checking this device&hellip;</p>
+      <div x-show="$store.s.diag.ready">
+        <div class="msg msg--boxed t-warn diag-issues" id="diagIssues" x-show="$store.s.diag.issues.length">
+          <svg class="m-ic" aria-hidden="true"><use href="#i-warn"/></svg>
+          <div class="m-tx">
+            <b>Things to check</b>
+            <ul><template x-for="it in $store.s.diag.issues" :key="it.title">
+              <li><b x-text="it.title"></b> <span x-text="it.text"></span></li>
+            </template></ul>
+          </div>
+        </div>
+        <div class="msg msg--boxed t-success diag-issues" id="diagClear" x-show="!$store.s.diag.issues.length">
+          <svg class="m-ic" aria-hidden="true"><use href="#i-ok"/></svg>
+          <div class="m-tx">Nothing looks wrong on this device.</div>
+        </div>
+        <template x-for="sec in $store.s.diag.sections" :key="sec.title">
+          <section class="diag-section">
+            <h2 class="mg-section-h" x-text="sec.title"></h2>
+            <dl class="diag-rows">
+              <template x-for="row in sec.rows" :key="row.label">
+                <div class="diag-row">
+                  <dt><span x-text="row.label"></span><span class="diag-hint" x-show="row.hint" x-text="row.hint"></span></dt>
+                  <dd x-text="row.value"></dd>
+                </div>
+              </template>
+            </dl>
+          </section>
+        </template>
+        <div class="diag-actions">
+          <button type="button" class="mbtn primary" id="diagCopy" @click="$store.s.act.copyDiagnostics()">Copy details</button>
+          <button type="button" class="mbtn" id="diagReload" @click="$store.s.act.reloadLatest()">Reload app</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- BACKOFFICE (global admins) -->
   <div class="backoffice" id="backofficeView">
     <div class="bo-topbar">
@@ -4045,8 +4111,8 @@
           <template x-for="c in $store.s.boChallenges.rows" :key="c.cid">
             <div class="bo-chall">
               <span class="bo-chall-dot" aria-hidden="true" :style="'--sw:' + c.pastel"></span>
-              <div class="bo-chall-main"><div class="bo-chall-name" x-text="c.name"></div><div class="bo-chall-owners" x-text="c.owners"></div></div>
-              <div class="bo-chall-right"><button class="cr-edit" aria-label="Manage challenge" :title="c.title" @click="$store.s.act.manage(c.cid)"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="cr-reqdot" x-show="c.pending" x-text="c.pendingLabel"></span></button></div>
+              <div class="bo-chall-main"><div class="bo-chall-name" x-text="c.name"></div><div class="bo-chall-owners"><span class="bo-chall-state" x-show="c.hidden">Hidden · </span><span x-text="c.owners"></span></div></div>
+              <div class="bo-chall-right"><button class="roletoggle bo-chall-vis" :aria-label="(c.hidden ? 'Show ' : 'Hide ') + c.name" :title="c.hidden ? 'Show on the Challenges screen' : 'Hide from the Challenges screen'" @click="$store.s.act.toggleChallengeHidden(c.cid)" x-text="c.hidden ? 'Show' : 'Hide'"></button><button class="cr-edit" aria-label="Manage challenge" :title="c.title" @click="$store.s.act.manage(c.cid)"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="cr-reqdot" x-show="c.pending" x-text="c.pendingLabel"></span></button></div>
             </div>
           </template>
         </div></div>
@@ -4227,7 +4293,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "18.9";
+  var VERSION = "19.0";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -4324,6 +4390,8 @@
 
   // ---- Challenge accessors ----
   function activeCid() { return state.activeCid || FOUNDING_CID; }
+  // Hidden challenges stay intact; they are only left off the front page and add sheet.
+  function challHidden(cid) { var m = challMeta[cid]; return !!(m && m.hidden); }
   function cidOf(e) { return e.cid || ""; }
   function challName(cid) { var m = challMeta[cid]; return (m && m.name) ? m.name : cid; }
   function activeRounds() { return roundsByCid[activeCid()] || {}; }
@@ -5107,7 +5175,7 @@
     var word = firstRun() ? "Welcome" : dayPart().word;
 
     var joined = Object.keys(challMeta).filter(function (c) {
-      return myStatus(c) === "approved";
+      return myStatus(c) === "approved" && !challHidden(c);
     });
     if (!joined.length) {
       return { word: word, name: name, sub: "Pick a challenge below to get going." };
@@ -5162,7 +5230,7 @@
     // Oldest first, and only ever this one key. The ACTIVE challenge is hoisted
     // to the top of its list by CSS (`.chall-row.active-cid { order: -1 }`)
     // rather than by sorting, so nothing here needs to know about it.
-    var cids = Object.keys(challMeta).sort(function (a, b) {
+    var cids = Object.keys(challMeta).filter(function (cid) { return !challHidden(cid); }).sort(function (a, b) {
       return (challMeta[a].createdTs || 0) - (challMeta[b].createdTs || 0);
     });    var act = activeCid(), admin = meIsAdmin();
     function row(cid) {
@@ -5683,6 +5751,7 @@
         cid: cid, pastel: challPastel(cid), name: challName(cid),
         owners: memberCount + " member" + (memberCount === 1 ? "" : "s") + " · " + (owners.length ? ("Owners: " + owners.map(nameOf).join(", ")) : "No owners"),
         pending: pc, pendingLabel: pc > 9 ? "9+" : String(pc),
+        hidden: challHidden(cid),
         title: pc ? ("Manage · " + pc + " pending request" + (pc === 1 ? "" : "s")) : "Manage challenge"
       };
     }) };
@@ -5901,6 +5970,7 @@
         .catch(function (e) { console.error(e); restore(); showToast("Couldn't deny", "danger"); });
     },
     toggleMemberAdmin: function (uid) { toggleAdmin(uid); },
+    toggleChallengeHidden: function (cid) { toggleChallengeHidden(cid); },
     setOwnerRole: function (cid, id, makeOwner) { setOwnerRole(cid, id, makeOwner); },
     removeChallengeMember: function (cid, id) { removeFromChallenge(cid, id); },
     openManageRename: function () { var cid = state.manageCid || manageCid; closeManageModal(); openChallModal("edit", cid); },
@@ -6258,8 +6328,8 @@
 
   // Keep the selected challenge, but let everyone choose when to open it.
   function landingTab() {
-    var approved = Object.keys(challMeta).filter(function (c) { return myStatus(c) === "approved"; });
-    if (approved.length && myStatus(state.activeCid) !== "approved") {
+    var approved = Object.keys(challMeta).filter(function (c) { return myStatus(c) === "approved" && !challHidden(c); });
+    if (approved.length && (myStatus(state.activeCid) !== "approved" || challHidden(state.activeCid))) {
       state.activeCid = approved[0];
       try { localStorage.setItem(ACTIVECID_KEY, approved[0]); } catch (e) {}
     }
@@ -6453,6 +6523,7 @@
     state.viewMonth = firstOfMonth(new Date());
     localStorage.setItem(SESSION_KEY, name);
     state.signedIn = true;
+    keepDeviceStorage();
     LoginWelcome.sync();
     // The greeting is a view now (see the "hello" view model), so the only thing
     // read here is whether this device has already welcomed this handle.
@@ -9419,7 +9490,7 @@
   function logChallenges() {
     var current = activeCid();
     return [current].concat(Object.keys(membersByCid).filter(function (cid) {
-      return cid !== current && !!challMeta[cid] && myStatus(cid) === "approved";
+      return cid !== current && !!challMeta[cid] && !challHidden(cid) && myStatus(cid) === "approved";
     }).sort(function (a, b) { return challName(a).localeCompare(challName(b)); }));
   }
   // The same conditions the entry rules enforce: an explicit round you are in,
@@ -9861,6 +9932,33 @@
     else if (btn.textContent !== "Saving…") btn.disabled = false;
   }
 
+  // Hiding removes a challenge from everyone's front page and add sheet. Its
+  // members, rounds and entries are untouched, and Show brings it straight back.
+  function toggleChallengeHidden(cid) {
+    if (!challMeta[cid] || !requireConnection()) return;
+    var name = challName(cid), hiding = !challHidden(cid);
+    function commit() {
+      Store.setChallengeHidden(cid, hiding).then(function () {
+        if (hiding && cid === activeCid()) {
+          var next = Object.keys(challMeta).filter(function (c) {
+            return c !== cid && !challHidden(c) && myStatus(c) === "approved";
+          })[0];
+          if (next) setActiveChallenge(next);
+        }
+        showToast(name + (hiding ? " is hidden" : " is visible again"), "success");
+      }).catch(function (e) {
+        console.error(e);
+        showToast(hiding ? "Couldn't hide " + name : "Couldn't show " + name, "danger");
+      });
+    }
+    if (!hiding) { commit(); return; }
+    showConfirm({
+      title: "Hide " + name + "?",
+      msg: "It disappears from everyone's Challenges screen and can no longer be picked when adding minutes. Members, rounds and entries are kept, and you can show it again here.",
+      ok: "Hide"
+    }, commit);
+  }
+
   function toggleAdmin(uid) {
     var accounts = Store.accounts ? Store.accounts() : [];
     var account = accounts.filter(function (row) { return row.uid === uid; })[0];
@@ -10207,7 +10305,8 @@
       if (data.schemaVersion !== 2) throw new Error("Challenge " + cid + " has not been migrated to model 2.");
       challMeta[cid] = {
         name: data.name, color: data.color, createdTs: data.createdTs, owner: "",
-        memberCount: data.memberCount, firstMonth: data.firstMonth, schemaVersion: 2
+        memberCount: data.memberCount, firstMonth: data.firstMonth, schemaVersion: 2,
+        hidden: data.hidden === true
       };
       if (!membersByCid[cid]) membersByCid[cid] = {};
       if (!roundsByCid[cid]) roundsByCid[cid] = {};
@@ -10943,6 +11042,11 @@
         var blocked = guardWrite(); if (blocked) return blocked;
         return fb.updateDoc(reference("challenges", cid), data);
       },
+      setChallengeHidden: function (cid, hidden) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (!administrator()) return failure("Only an administrator can hide a challenge.");
+        return fb.updateDoc(reference("challenges", cid), { hidden: !!hidden });
+      },
       // The name is copied into each membership; one batch moves them together
       // and resolves only once the server has accepted it.
       renameMe: function (handle) {
@@ -11074,7 +11178,8 @@
     setMember: notConnected,
     removeMember: notConnected,
     createChallenge: notConnected,
-    renameChallenge: notConnected
+    renameChallenge: notConnected,
+    setChallengeHidden: notConnected
   };  // ---- Demo Store (localhost only) ------------------------------------------
   // Self-contained in-memory backend, used ONLY when served from localhost, so the
   // app can be run and clicked through with no Firebase / App Check. Seeds role-named
@@ -11454,6 +11559,12 @@
       renameChallenge: function (cid, data) {
         var blocked = guardWrite(); if (blocked) return blocked;
         if (challMeta[cid]) { if (data.name != null) challMeta[cid].name = data.name; if (data.color != null) challMeta[cid].color = data.color; }
+        refreshCid();
+        return Promise.resolve();
+      },
+      setChallengeHidden: function (cid, hidden) {
+        var blocked = guardWrite(); if (blocked) return blocked;
+        if (challMeta[cid]) challMeta[cid].hidden = !!hidden;
         refreshCid();
         return Promise.resolve();
       },
@@ -11982,6 +12093,7 @@
     // level-1 sheet flips `l1` on #app. Ordered top-most first, so Back peels one
     // layer at a time and the sheet returns you to the hub instead of exiting.
     var layers = [
+      ["diagnosticsPage", "show", state.act.closeDiagnostics],
       ["whatsNewPage", "show", state.act.closeWhatsNew],
       ["whatsNewModal", "show", state.act.closeWhatsNew],
       ["manageModal", "show", closeManageModal],
@@ -12066,6 +12178,7 @@
     // past this list with backofficeView and the level-1 sheet, which are views
     // rather than dialogs; the overlay prefix is identical in both.
     var layers = [
+      ["diagnosticsPage", state.act.closeDiagnostics],
       ["whatsNewPage", state.act.closeWhatsNew],
       ["whatsNewModal", state.act.closeWhatsNew],
       ["manageModal", closeManageModal],
@@ -12081,7 +12194,7 @@
       ["accountMenu", closeAccountMenu],
       ["backofficeView", closeBackoffice]
     ];
-    var dialogs = ["whatsNewPage", "whatsNewModal", "manageModal", "editModal", "confirmModal", "activityModal", "challModal", "nameModal", "addModal"];
+    var dialogs = ["diagnosticsPage", "whatsNewPage", "whatsNewModal", "manageModal", "editModal", "confirmModal", "activityModal", "challModal", "nameModal", "addModal"];
     var openers = {};
 
     // A pointer activation can inherit :focus-visible from the dialog's last keyboard opener.
@@ -12539,6 +12652,254 @@
   window.addEventListener("storage", function (event) {
     if (state.me && (event.key === activityGoalKey() || event.key === legacyActivityGoalKey())) loadActivityGoal();
   });
+  // ---- Device & connection ---------------------------------------------
+  // A read-only page for "it keeps asking me to sign in" and "my minutes did not
+  // sync". Everything is read on this device when the page opens and nothing is
+  // sent anywhere. "Copy details" puts a plain-text summary on the clipboard for
+  // the person to paste into a message themselves; it never contains an email
+  // address, a name, or the full account id.
+  var DEVICE_SINCE_KEY = "minutes_device_since";
+  var IN_APP = [
+    [/FBAN|FBAV|FB_IAB/, "Facebook"], [/Instagram/, "Instagram"], [/WhatsApp/, "WhatsApp"],
+    [/\bLine\//, "LINE"], [/Snapchat/, "Snapchat"], [/musical_ly|BytedanceWebview|TikTok/, "TikTok"],
+    [/LinkedInApp/, "LinkedIn"], [/Twitter/, "X"], [/\bGSA\//, "the Google app"], [/Teams\//, "Teams"]
+  ];
+
+  function deviceFromUA(ua) {
+    ua = String(ua || "");
+    var m, os = "Unknown", browser = "Unknown", inApp = "";
+    if ((m = /Android\s([\d.]+)/.exec(ua))) os = "Android " + m[1].split(".")[0];
+    else if (/Android/.test(ua)) os = "Android";
+    else if ((m = /(?:iPhone|iPad|iPod)[^)]*? OS (\d+)[_.](\d+)/.exec(ua))) os = "iOS " + m[1] + "." + m[2];
+    else if (/Windows/.test(ua)) os = "Windows";
+    else if (/CrOS/.test(ua)) os = "ChromeOS";
+    else if (/Macintosh/.test(ua)) os = "macOS";
+    else if (/Linux/.test(ua)) os = "Linux";
+    for (var i = 0; i < IN_APP.length; i++) {
+      if (IN_APP[i][0].test(ua)) { inApp = IN_APP[i][1]; break; }
+    }
+    // Android's generic WebView marker: some app is showing the page in its own frame.
+    if (!inApp && /Android/.test(ua) && /; wv\)/.test(ua)) inApp = "another app";
+    var browsers = [
+      [/SamsungBrowser\/(\d+)/, "Samsung Internet"], [/EdgA?\/(\d+)|EdgiOS\/(\d+)/, "Edge"],
+      [/OPR\/(\d+)/, "Opera"], [/Firefox\/(\d+)|FxiOS\/(\d+)/, "Firefox"],
+      [/CriOS\/(\d+)/, "Chrome"], [/Chrome\/(\d+)/, "Chrome"], [/Version\/(\d+)[^ ]* .*Safari/, "Safari"]
+    ];
+    for (var j = 0; j < browsers.length; j++) {
+      if ((m = browsers[j][0].exec(ua))) { browser = browsers[j][1] + " " + (m[1] || m[2]); break; }
+    }
+    return {
+      os: os, browser: browser, inApp: inApp,
+      // Desktop Firefox answers storage.persist() with a permission bar, so it is
+      // never asked automatically.
+      firefoxDesktop: /Firefox\//.test(ua) && !/Android|Mobile|Tablet/.test(ua)
+    };
+  }
+
+  function stampDevice() {
+    try {
+      if (!localStorage.getItem(DEVICE_SINCE_KEY)) localStorage.setItem(DEVICE_SINCE_KEY, new Date().toISOString());
+    } catch (e) {}
+  }
+
+  // Asks the browser not to clear Minutes when space runs low. Chrome and Safari
+  // decide silently (installed apps and frequent sites are usually granted), so
+  // this is safe to repeat on every launch; a refusal today can be a yes later.
+  var persistAsked = false;
+  function keepDeviceStorage() {
+    stampDevice();
+    if (persistAsked) return;
+    persistAsked = true;
+    var st = navigator.storage;
+    if (!st || typeof st.persist !== "function" || typeof st.persisted !== "function") return;
+    if (deviceFromUA(navigator.userAgent).firefoxDesktop) return;
+    st.persisted().then(function (on) { return on || st.persist(); }).catch(function () {});
+  }
+
+  function diagBytes(n) {
+    if (typeof n !== "number" || !isFinite(n)) return "";
+    if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + " KB";
+    if (n < 1024 * 1024 * 1024) return (n / 1048576).toFixed(1) + " MB";
+    return (n / 1073741824).toFixed(1) + " GB";
+  }
+  function diagWhen(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return "Not known";
+    try { return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+    catch (e) { return d.toISOString(); }
+  }
+  function maskUid(uid) {
+    uid = String(uid || "");
+    return uid.length > 8 ? uid.slice(0, 4) + "\u2026" + uid.slice(-2) : uid;
+  }
+  var PROVIDERS = { "google.com": "Google", "apple.com": "Apple", "microsoft.com": "Microsoft", password: "Email", emailLink: "Email link" };
+
+  // Pure: facts in, page model out. Kept free of browser calls so the wording
+  // and the warnings can be checked without a browser.
+  function diagReport(f) {
+    var issues = [];
+    if (f.inApp) issues.push({
+      title: "Opened inside " + f.inApp,
+      text: "Apps open links in their own browser, which often forgets your sign-in. Open Minutes in your phone\u2019s browser, or install it to your home screen."
+    });
+    if (f.localStorageOk === false) issues.push({
+      title: "This browser is blocking storage",
+      text: "Private or incognito mode, or a strict privacy setting, stops Minutes remembering you. Use a normal browser window."
+    });
+    if (!f.inApp && f.mode === "browser" && f.persisted === false) issues.push({
+      title: "Not installed on this phone",
+      text: "In a browser tab, your phone may clear Minutes to save space. Use \u201cAdd to Home screen\u201d or \u201cInstall app\u201d in the browser menu."
+    });
+    if (f.signedIn && f.durable === false && !f.demo) issues.push({
+      title: "Offline saves are off",
+      text: "Minutes could not open its storage on this device, so entries need a connection to save."
+    });
+    if (f.listeners && f.listeners.failed > 0) issues.push({
+      title: "Some data did not load",
+      text: "Pull down to refresh. If it keeps happening, copy the details and send them to whoever helps you."
+    });
+    if (f.sw === "waiting") issues.push({
+      title: "An update is waiting",
+      text: "Reload the app to switch to the newest version."
+    });
+
+    var opened = f.inApp ? "Inside " + f.inApp : f.mode === "installed" ? "Installed app" : "Browser tab";
+    var persisted = f.persisted === true ? "Protected" : f.persisted === false ? "Not protected" : "Not supported";
+    var space = f.usage != null && f.quota ? diagBytes(f.usage) + " of " + diagBytes(f.quota) : "Not known";
+    var swText = { active: "Ready", waiting: "Update waiting", none: "Not set up", unsupported: "Not supported" }[f.sw] || "Not known";
+    var unsynced = f.unsynced > 0 ? f.unsynced + (f.unsynced === 1 ? " change" : " changes") : "Nothing";
+    var sections = [
+      { title: "This app", rows: [
+        { label: "Version", value: f.version + (f.demo ? " (preview)" : "") },
+        { label: "Opened as", value: opened },
+        { label: "Offline copy", value: swText + (f.cache ? " \u00b7 " + f.cache : "") }
+      ] },
+      { title: "Staying signed in", rows: [
+        { label: "Account", value: f.signedIn ? (PROVIDERS[f.provider] || "Signed in") + (f.uid ? " \u00b7 " + maskUid(f.uid) : "") : "Not signed in" },
+        { label: "Last sign-in", value: diagWhen(f.lastSignIn),
+          hint: "If this is always just now, the sign-in is being forgotten between visits." },
+        { label: "Remembered since", value: diagWhen(f.since),
+          hint: "When this device first kept you signed in. A fresh date every time means the phone is clearing Minutes." },
+        { label: "Storage", value: persisted, hint: "Protected storage is not cleared when the phone runs low on space." },
+        { label: "Space used", value: space },
+        { label: "Saved settings", value: f.localStorageOk === false ? "Blocked" : "Working" }
+      ] },
+      { title: "Connection", rows: [
+        { label: "Internet", value: f.online ? "Online" : "Offline" },
+        { label: "Minutes server", value: f.server },
+        { label: "Waiting to sync", value: unsynced },
+        { label: "Offline saves", value: f.durable ? "Available" : "Off" }
+      ].concat(f.listeners ? [{ label: "Live data", value: f.listeners.total + " live \u00b7 " + f.listeners.waiting + " waiting \u00b7 " + f.listeners.failed + " failed" }] : []) },
+      { title: "Device", rows: [
+        { label: "Browser", value: f.browser },
+        { label: "System", value: f.os },
+        { label: "Screen", value: f.screen },
+        { label: "Language", value: f.lang + (f.tz ? " \u00b7 " + f.tz : "") },
+        { label: "Look", value: f.look },
+        { label: "Motion", value: f.reducedMotion ? "Reduced" : "Full" }
+      ] }
+    ];
+    var lines = ["Minutes device details \u00b7 " + diagWhen(f.now)];
+    lines.push("Things to check: " + (issues.length ? issues.map(function (x) { return x.title; }).join("; ") : "none"));
+    sections.forEach(function (s) {
+      lines.push("", s.title);
+      s.rows.forEach(function (r) { lines.push("  " + r.label + ": " + r.value); });
+    });
+    return { issues: issues, sections: sections, text: lines.join("\n") };
+  }
+
+  function diagFacts() {
+    var nav = navigator, ua = deviceFromUA(nav.userAgent);
+    var st = nav.storage || {};
+    var auth = window.__AUTH || {}, user = auth.user || null;
+    var standalone = nav.standalone === true ||
+      !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    var lsOk = true, since = "";
+    try {
+      localStorage.setItem("minutes_diag_probe", "1");
+      localStorage.removeItem("minutes_diag_probe");
+      since = localStorage.getItem(DEVICE_SINCE_KEY) || "";
+    } catch (e) { lsOk = false; }
+    var backend = null;
+    try { backend = Store.diagnostics ? Store.diagnostics() : null; } catch (e) {}
+    var theme = typeof currentTheme === "function" ? currentTheme() : "";
+    var depth = typeof currentDepth === "function" ? currentDepth() : "";
+    var cap = function (s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); };
+    var facts = {
+      now: new Date().toISOString(), version: VERSION, demo: !!IS_DEMO,
+      inApp: ua.inApp, browser: ua.browser, os: ua.os, mode: standalone ? "installed" : "browser",
+      signedIn: !!state.signedIn, provider: user ? user.provider || "" : "", uid: user ? user.uid : state.uid || "",
+      lastSignIn: user ? user.lastSignIn || "" : "", since: since, localStorageOk: lsOk,
+      online: nav.onLine !== false,
+      server: netReady ? "Connected" : netSettled ? "Not reached" : "Connecting\u2026",
+      unsynced: unsyncedCount(), durable: !!(Store.durable && Store.durable()),
+      listeners: backend && backend.subscriptions ? {
+        total: backend.subscriptions.length, waiting: (backend.waiting || []).length, failed: (backend.failed || []).length
+      } : null,
+      screen: window.innerWidth + " \u00d7 " + window.innerHeight + " \u00b7 " + (Math.round((window.devicePixelRatio || 1) * 100) / 100) + "\u00d7",
+      lang: nav.language || "", tz: "",
+      look: [cap(theme), cap(depth)].filter(Boolean).join(" \u00b7 ") || "Default",
+      reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+      persisted: null, usage: null, quota: null, sw: "unsupported", cache: ""
+    };
+    try { facts.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    var settle = function (p, fallback) { return Promise.resolve().then(function () { return p(); }).catch(function () { return fallback; }); };
+    return Promise.all([
+      settle(function () { return typeof st.persisted === "function" ? st.persisted() : null; }, null),
+      settle(function () { return typeof st.estimate === "function" ? st.estimate() : null; }, null),
+      settle(function () {
+        return nav.serviceWorker && nav.serviceWorker.getRegistration ? nav.serviceWorker.getRegistration() : "unsupported";
+      }, null),
+      settle(function () { return window.caches && caches.keys ? caches.keys() : []; }, [])
+    ]).then(function (r) {
+      facts.persisted = typeof r[0] === "boolean" ? r[0] : null;
+      if (r[1]) { facts.usage = r[1].usage; facts.quota = r[1].quota; }
+      if (r[2] !== "unsupported") facts.sw = !r[2] ? "none" : r[2].waiting ? "waiting" : r[2].active ? "active" : "none";
+      facts.cache = (r[3] || []).filter(function (k) { return /^minutes-/.test(k); }).sort().pop() || "";
+      return facts;
+    });
+  }
+
+  state.diag = { open: false, ready: false, issues: [], sections: [], text: "" };
+  var diagSeq = 0;
+  function refreshDiagnostics() {
+    var seq = ++diagSeq;
+    return diagFacts().then(function (f) {
+      if (seq !== diagSeq) return;
+      var report = diagReport(f);
+      state.diag.issues = report.issues;
+      state.diag.sections = report.sections;
+      state.diag.text = report.text;
+      state.diag.ready = true;
+    });
+  }
+  state.act.openDiagnostics = function () {
+    state.diag.open = true;
+    refreshDiagnostics();
+  };
+  state.act.closeDiagnostics = function () { state.diag.open = false; };
+  state.act.copyDiagnostics = function () {
+    var text = state.diag.text;
+    var done = function () { showToast("Copied. Paste it into a message to whoever is helping you.", "success"); };
+    var fallback = function () {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed"; area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      area.remove();
+      if (ok) done(); else showToast("Could not copy here. Take a screenshot of this page instead.", "warn");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  };
+  state.act.reloadLatest = function () { updateNow(); };
+  ["online", "offline"].forEach(function (name) {
+    window.addEventListener(name, function () { if (state.diag.open) refreshDiagnostics(); });
+  });
   // ---- Boot ----
   var began = false, storeStarted = false;
   function startStore() {
@@ -12733,7 +13094,11 @@ ${r?'Expression: "'+r+`"
         email: u.email || "",
         emailVerified: !!u.emailVerified,
         name: u.displayName || "",
-        photo: u.photoURL || ""
+        photo: u.photoURL || "",
+        // Read only by the Device & connection page. lastSignInTime moves on a real
+        // sign-in, not when a saved session is restored on launch.
+        provider: (u.providerData && u.providerData[0] && u.providerData[0].providerId) || "",
+        lastSignIn: (u.metadata && u.metadata.lastSignInTime) || ""
       } : null;
       window.dispatchEvent(new CustomEvent("minutes-auth", { detail: window.__AUTH.user }));
     });

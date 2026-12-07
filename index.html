@@ -2939,6 +2939,12 @@
   .activity-home.is-met::before { content: ""; position: absolute; z-index: -2; top: -2000px; bottom: 0;
     left: calc(-1 * var(--sheet-pad)); right: calc(-1 * var(--sheet-pad)); background: var(--accent); pointer-events: none; }
   html[data-depth="pop"] .activity-home.is-met::before { border-bottom: 2px solid var(--ink); }
+  /* The layer pays the status-bar inset as its own padding, outside the scroller that
+     clips the band, so on an island phone the band stopped short under a --bg strip.
+     While the band is under that inset the layer paints it Mulberry too, the way the
+     challenge header carries its colour to the top. navigation.js clears the class the
+     moment the band's bottom scrolls past the inset, so the seam is never visible. */
+  .layer-base.is-met-top { background: linear-gradient(var(--accent) 0 var(--sat), var(--bg) var(--sat)); }
   .activity-wm { position: absolute; z-index: -1; top: 48px; right: calc(-1 * (var(--sheet-pad) + var(--sp-md)));
     font-size: 180px; font-weight: var(--fw-black); letter-spacing: var(--ls-numeral); line-height: var(--lh-none);
     color: var(--on-accent); opacity: .14; pointer-events: none; user-select: none; }
@@ -4293,7 +4299,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.0";
+  var VERSION = "19.1";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6270,8 +6276,9 @@
         : settings || challenge ? document.getElementById("sheet") : document.documentElement;
       if (meta) {
         var colours = getComputedStyle(surface);
-        meta.setAttribute("content", colours.getPropertyValue(surface === login &&
-          login.classList.contains("login-welcome") ? "--accent" : "--bg").trim());
+        var accentTop = surface === login ? login.classList.contains("login-welcome")
+          : hub && surface.classList.contains("is-met-top");
+        meta.setAttribute("content", colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim());
       }
     }
     function sync() {
@@ -7431,6 +7438,25 @@
     if (state.sheet || backoffice || !state.signedIn) closeAccountMenu(false);
     LoginWelcome.updateThemeColor();
   }
+
+  // Goal-met home (activity.css): the status-bar inset is Mulberry only while the
+  // band is under it, and theme-color follows so Android's status bar matches.
+  (function () {
+    var base = document.getElementById("layerBase"), wrap = document.getElementById("baseWrap");
+    var queued = false;
+    function sync() {
+      queued = false;
+      var home = wrap.querySelector(".activity-home.is-met");
+      var on = !!home && home.getBoundingClientRect().bottom > wrap.getBoundingClientRect().top;
+      if (base.classList.contains("is-met-top") === on) return;
+      base.classList.toggle("is-met-top", on);
+      LoginWelcome.updateThemeColor();
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
+    wrap.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    new MutationObserver(queue).observe(wrap, { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  })();
 
   // Keep scroll-linked geometry local to the header; the month wheel is independent.
   var timelineCompact = false;

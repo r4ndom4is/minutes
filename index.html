@@ -604,7 +604,7 @@
   /* Shared app surfaces use the approved palette without rewriting saved preferences. */
   :root { --welcome-bg: #161615; --welcome-accent: #dfb4cf; --welcome-on-accent: #321c2c; }
   html[data-theme="light"] { --welcome-bg: #f5f4f0; --welcome-accent: #81506e; --welcome-on-accent: #ffffff; }
-  #login, #layerBase, #backofficeView, .policy-page, #nameModal, #whatsNewModal, #whatsNewPage,
+  #login, #layerBase, #backofficeView, .policy-page, #nameModal, #whatsNewModal, #whatsNewPage, #installGuide,
   html:has(#backofficeView.show) :is(.modal-overlay, #popDock, #ptr),
   html.hub-active :is(#challModal, #activityModal, #popDock, #ptr),
   html.settings-active :is(#sheet, #popDock, #ptr),
@@ -643,7 +643,7 @@
     --brand-rear: var(--accent-pressed); --brand-middle: var(--accent); --brand-front: var(--accent-hover);
     --logo-surface: var(--bg);
   }
-  html[data-theme="light"] :is(#login, #layerBase, #backofficeView, .policy-page, #nameModal, #whatsNewModal, #whatsNewPage),
+  html[data-theme="light"] :is(#login, #layerBase, #backofficeView, .policy-page, #nameModal, #whatsNewModal, #whatsNewPage, #installGuide),
   html[data-theme="light"]:has(#backofficeView.show) :is(.modal-overlay, #popDock, #ptr),
   html[data-theme="light"].hub-active :is(#challModal, #activityModal, #popDock, #ptr),
   html[data-theme="light"].settings-active :is(#sheet, #popDock, #ptr),
@@ -795,6 +795,31 @@
     border-top-color: var(--on-accent); }
   #login.login-welcome :is(button, a):focus-visible { outline-color: var(--on-accent); }
   #login.login-welcome ::selection { background: var(--on-accent); color: var(--accent); }
+  /* Install note: shown only after this browser signed someone out. Inherits the
+     page ink so it reads on both the welcome and plain sign-in surfaces. */
+  #login .install-note { box-sizing: border-box; width: 100%; max-width: var(--welcome-action-width);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-lg); align-items: center;
+    margin: var(--sp-3xl) auto 0; padding: var(--sp-xl) var(--sp-xl) var(--sp-xl) var(--sp-2xl);
+    border-radius: var(--r-card);
+    background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; text-align: left; }
+  #login .install-note h2 { grid-column: 1; margin: 0; font-size: var(--fs-md); font-weight: var(--fw-bold); }
+  #login .install-note p { grid-column: 1; margin: var(--sp-3xs) 0 0; max-width: none; color: inherit;
+    font-size: var(--fs-sm); line-height: var(--lh-relaxed); }
+  /* Same pill as the home install strip, sitting to the right of the text. */
+  #login .install-note-go { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; padding: 0 var(--sp-2xl);
+    border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
+    font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); white-space: nowrap; cursor: pointer; }
+  #login .install-note-go:hover { background: var(--accent-hover); }
+  #login .install-note-go:active { background: var(--accent-pressed); }
+  #login .install-note-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #login.login-welcome .install-note-go { background: var(--on-accent); color: var(--accent); }
+  #login.login-welcome .install-note-go:hover { background: color-mix(in srgb, var(--on-accent) 94%, var(--accent)); }
+  #login.login-welcome .install-note-go:active { background: color-mix(in srgb, var(--on-accent) 88%, var(--accent)); }
+  #login.login-welcome .install-note-go:focus-visible { outline-color: var(--on-accent); }
+  @media (max-width: 359px) {
+    #login .install-note { grid-template-columns: minmax(0, 1fr); padding-right: var(--sp-2xl); }
+    #login .install-note-go { grid-column: 1; grid-row: auto; justify-self: start; margin-top: var(--sp-lg); }
+  }
   #login.login-welcome .ver-tag { margin-top: var(--sp-sm); }
 
   /* The same identity becomes a compact header once there is a task. */
@@ -861,7 +886,7 @@
      with the name. */
   header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-lg); margin-bottom: var(--sp-3xl); }
   /* The first section owns its lead-in; intervening notices keep their existing header gap. */
-  .base-wrap:not(:has(> .amb:not(:empty), > .nudge, #hubStatus:not(:empty))) > header { margin-bottom: 0; }
+  .base-wrap:not(:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"]), #hubStatus:not(:empty))) > header { margin-bottom: 0; }
   header .greet { display: flex; align-items: center; gap: var(--sp-md); flex: 1 1 auto; min-width: 0; }
   header .greet-text { min-width: 0; }
   /* The greeting is the largest type in the app and should be unambiguous about
@@ -1944,7 +1969,7 @@
   .sub-note { color: var(--muted); font-size: var(--fs-xs); margin: calc(-1 * var(--sp-3xs)) 0 var(--sp-lg); }
   #hubStatus { margin: 0; line-height: var(--lh-normal); overflow-wrap: anywhere; }
   #hubStatus.after-activity,
-  .base-wrap:has(> .amb:not(:empty), > .nudge) #hubStatus { margin-top: var(--sp-4xl); }
+  .base-wrap:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) #hubStatus { margin-top: var(--sp-4xl); }
   .scoped-discovery, .round-status { margin-top: var(--sp-4xl); }
   :is(.scoped-discovery, .round-status) .sub-note { margin: 0 0 var(--sp-lg); line-height: var(--lh-normal); }
   :is(.scoped-discovery, .round-status) .btn { min-height: 48px; border-radius: var(--r-pill); }
@@ -2147,6 +2172,45 @@
   .nudge-btn:active:not(:disabled) { background: var(--accent-pressed); }
   .nudge-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .nudge-btn:disabled { background: var(--border-2); color: var(--muted); cursor: default; }
+
+  /* Install offer: one quiet strip, dismissible; the account menu keeps the route afterwards. */
+  .install-strip { display: flex; align-items: center; gap: var(--sp-lg); margin: 0;
+    background: var(--accent-soft); border-radius: var(--r-2xl);
+    padding: var(--sp-lg) var(--sp-xs) var(--sp-lg) var(--sp-2xl); }
+  .base-wrap:has(> .amb:not(:empty)) > .install-strip { margin-top: var(--sp-lg); }
+  .install-strip-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .install-strip-text h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-snug); line-height: var(--lh-snug); }
+  .install-strip-text p { margin: var(--sp-3xs) 0 0; font-size: var(--fs-sm); color: var(--muted);
+    line-height: var(--lh-snug); }
+  .install-strip-go { flex: 0 0 auto; min-height: 44px; padding: 0 var(--sp-2xl); border: none;
+    border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
+    font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; }
+  .install-strip-go:hover { background: var(--accent-hover); }
+  .install-strip-go:active { background: var(--accent-pressed); }
+  .install-strip-x { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px;
+    border: none; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+  .install-strip-x:hover { color: var(--text); }
+  .install-strip-x .ic { width: 18px; height: 18px; }
+  :is(.install-strip-go, .install-strip-x):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .install-steps { list-style: none; counter-reset: install-step; margin: 0 0 var(--sp-4xl); padding: 0;
+    display: grid; gap: var(--sp-2xl); text-align: left; }
+  .install-steps li { counter-increment: install-step; display: grid; grid-template-columns: 30px 1fr;
+    gap: var(--sp-lg); align-items: start; font-size: var(--fs-lg); font-weight: var(--fw-sm-bold);
+    line-height: var(--lh-normal); }
+  .install-steps li::before { content: counter(install-step); display: grid; place-items: center;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--card-2);
+    font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+  .install-steps small { display: block; margin-top: var(--sp-3xs); font-size: var(--fs-sm);
+    font-weight: var(--fw-md); color: var(--muted); }
+  .install-steps .glyph { display: inline-grid; place-items: center; width: 28px; height: 28px;
+    border-radius: var(--r-xs); background: var(--card-2); vertical-align: middle; }
+  .install-steps .glyph svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #installGuide .mbtn.primary { color: var(--on-accent); }
+  #installGuide .mbtn.primary:hover { background: var(--accent-hover); }
+  #installGuide .mbtn.primary:active { background: var(--accent-pressed); }
   .guard-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
   .guard-row + .guard-row { margin-top: var(--sp-md); }
   /* Every other group lets its heading own the heading-to-content gap. Without
@@ -2514,7 +2578,9 @@
   html[data-depth="pop"] .modal-x,
   html[data-depth="pop"] .bo-close,
   html[data-depth="pop"] .roletoggle,
-  html[data-depth="pop"] .ar-btn { border: 2px solid var(--ink); box-shadow: none; }
+  html[data-depth="pop"] .ar-btn,
+  html[data-depth="pop"] .install-strip,
+  html[data-depth="pop"] .install-strip-go { border: 2px solid var(--ink); box-shadow: none; }
   /* The tail is a rotated square, so it needs the ink colour set explicitly:
      widening the borders alone leaves it on the soft --mv-bd while the bubble
      it belongs to has switched to ink. */
@@ -3120,6 +3186,14 @@
       </button>
       <div class="msg msg--quiet" id="authErr" aria-live="polite"></div>
 
+      <!-- Only for people this browser signed out: the flag is set on sign-in and
+           cleared by choosing Sign out, and the auth layer must have answered. -->
+      <section class="install-note" id="installNote" x-show="$store.s.install.note" x-cloak aria-labelledby="installNoteTitle">
+        <h2 id="installNoteTitle">Signed out again?</h2>
+        <p x-text="$store.s.install.platform === 'ios' ? 'Safari forgets sign-ins after a week. Add Minutes to your Home Screen and it keeps you signed in.' : 'Browser tabs can forget you. Install Minutes and it keeps you signed in.'"></p>
+        <button type="button" class="install-note-go" @click="$store.s.act.installApp()" :aria-label="$store.s.install.platform === 'ios' ? null : 'Install Minutes'" x-text="$store.s.install.platform === 'ios' ? 'Show me how' : 'Install'"></button>
+      </section>
+
       <!-- Handle claim. Only reached when the signed-in account has no profile.
            New names continue immediately; reserved or taken names are refused
            inline. The roster is deliberately NOT listed here, because that would
@@ -3167,6 +3241,38 @@
     <div class="ver-tag"></div>
   </div>
 </div>
+
+<!-- Install guide. Opens from the home strip, the account menu and the sign-in
+     note, so it lives outside both the login screen and the app. -->
+<div class="modal-overlay" id="installGuide" :class="{ show: !!$store.s.install.guide }" @click.self="$store.s.act.closeInstallGuide()">
+  <div class="modal install-guide" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+    <button type="button" class="modal-x" aria-label="Close" @click="$store.s.act.closeInstallGuide()">
+      <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+    <h2 class="modal-title" id="installGuideTitle" x-text="$store.s.install.guide === 'android' ? 'Install Minutes' : 'Add Minutes to your Home Screen'"></h2>
+    <p class="modal-msg">It opens full screen, one tap away, and remembers you between visits.</p>
+    <ol class="install-steps" x-show="$store.s.install.guide === 'ios'">
+      <li x-show="$store.s.install.safari">
+        <span>Tap <span class="glyph" role="img" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span> below, then <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 11H6v10h12V11h-1"/></svg></span> Share
+          <small>Older iPhones: Share is right in the toolbar</small></span>
+      </li>
+      <li x-show="!$store.s.install.safari">
+        <span>Open your browser's <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 11H6v10h12V11h-1"/></svg></span> Share menu</span>
+      </li>
+      <li>
+        <span>Choose <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span> Add to Home Screen
+          <small x-show="$store.s.install.safari">Keep &ldquo;Open as Web App&rdquo; on</small></span>
+      </li>
+      <li><span>Open Minutes from your Home Screen and sign in once</span></li>
+    </ol>
+    <ol class="install-steps" x-show="$store.s.install.guide === 'android'">
+      <li><span>Open the browser menu</span></li>
+      <li><span>Choose Install app or Add to home screen</span></li>
+      <li><span>Open Minutes from the home screen</span></li>
+    </ol>
+    <div class="modal-actions"><button type="button" class="mbtn primary" data-modal-focus @click="$store.s.act.closeInstallGuide()">Got it</button></div>
+  </div>
+</div>
 <!-- APP -->
 <div id="app" x-show="$store.s.signedIn" x-cloak :class="{ l1: !!$store.s.sheet }">
 
@@ -3192,12 +3298,24 @@
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Your account" hidden>
           <button type="button" role="menuitem" tabindex="-1" id="accountSettings">Settings</button>
           <button type="button" role="menuitem" tabindex="-1" id="accountBackoffice" x-show="$store.s.you.canAdmin">Backoffice</button>
+          <button type="button" role="menuitem" tabindex="-1" id="accountInstall" x-show="$store.s.install.menu" x-text="$store.s.install.menuLabel"></button>
           <button type="button" role="menuitem" tabindex="-1" id="accountLogout" class="account-menu-logout">Sign out</button>
         </div>
       </div>
     </header>
 
     <div class="msg msg--banner amb" role="status" aria-live="polite"></div>
+
+    <section class="install-strip" id="installStrip" x-show="$store.s.install.strip" x-cloak aria-labelledby="installStripTitle">
+      <div class="install-strip-text">
+        <h2 id="installStripTitle">Get the Minutes app</h2>
+        <p>Full screen, one tap away, remembers you</p>
+      </div>
+      <button type="button" class="install-strip-go" @click="$store.s.act.installApp()" x-text="$store.s.install.platform === 'ios' ? 'Show me' : 'Install'"></button>
+      <button type="button" class="install-strip-x" aria-label="Not now" @click="$store.s.act.dismissInstall()">
+        <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </section>
 
 
     <section class="tab-panel active" id="tab-challenges" :aria-busy="$store.s.hubReady ? 'false' : 'true'">
@@ -4323,7 +4441,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.2";
+  var VERSION = "19.3";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6555,6 +6673,7 @@
     localStorage.setItem(SESSION_KEY, name);
     state.signedIn = true;
     keepDeviceStorage();
+    rememberSignedIn(true);
     LoginWelcome.sync();
     // The greeting is a view now (see the "hello" view model), so the only thing
     // read here is whether this device has already welcomed this handle.
@@ -6606,6 +6725,7 @@
     clearRoute();                       // and does not inherit this one's challenge in the URL
     closeBackoffice();
     state.signedIn = false;
+    rememberSignedIn(false);
     LoginWelcome.sync();
     setMsg("loginErr", "");
     // One logout, like every other app that signs in with Google. This ends the
@@ -7369,6 +7489,7 @@
       });
     };
     document.getElementById("accountBackoffice").onclick = function () { openBackoffice(trigger); };
+    document.getElementById("accountInstall").onclick = function () { closeAccountMenu(false); state.act.installApp(); };
     document.getElementById("accountLogout").onclick = function () { doLogout(); };
   })();
 
@@ -12143,6 +12264,7 @@
     // level-1 sheet flips `l1` on #app. Ordered top-most first, so Back peels one
     // layer at a time and the sheet returns you to the hub instead of exiting.
     var layers = [
+      ["installGuide", "show", state.act.closeInstallGuide],
       ["diagnosticsPage", "show", state.act.closeDiagnostics],
       ["whatsNewPage", "show", state.act.closeWhatsNew],
       ["whatsNewModal", "show", state.act.closeWhatsNew],
@@ -12228,6 +12350,7 @@
     // past this list with backofficeView and the level-1 sheet, which are views
     // rather than dialogs; the overlay prefix is identical in both.
     var layers = [
+      ["installGuide", state.act.closeInstallGuide],
       ["diagnosticsPage", state.act.closeDiagnostics],
       ["whatsNewPage", state.act.closeWhatsNew],
       ["whatsNewModal", state.act.closeWhatsNew],
@@ -12244,7 +12367,7 @@
       ["accountMenu", closeAccountMenu],
       ["backofficeView", closeBackoffice]
     ];
-    var dialogs = ["diagnosticsPage", "whatsNewPage", "whatsNewModal", "manageModal", "editModal", "confirmModal", "activityModal", "challModal", "nameModal", "addModal"];
+    var dialogs = ["installGuide", "diagnosticsPage", "whatsNewPage", "whatsNewModal", "manageModal", "editModal", "confirmModal", "activityModal", "challModal", "nameModal", "addModal"];
     var openers = {};
 
     // A pointer activation can inherit :focus-visible from the dialog's last keyboard opener.
@@ -12718,7 +12841,11 @@
   function deviceFromUA(ua) {
     ua = String(ua || "");
     var m, os = "Unknown", browser = "Unknown", inApp = "";
-    if ((m = /Android\s([\d.]+)/.exec(ua))) os = "Android " + m[1].split(".")[0];
+    // Chromium browsers (Chrome, Edge, Samsung Internet) now report every phone
+    // as "Android 10; K", so that pair says nothing about the real version.
+    var osHidden = /Android 10; K[;)]/.test(ua);
+    if (osHidden) os = "Android";
+    else if ((m = /Android\s([\d.]+)/.exec(ua))) os = "Android " + m[1].split(".")[0];
     else if (/Android/.test(ua)) os = "Android";
     else if ((m = /(?:iPhone|iPad|iPod)[^)]*? OS (\d+)[_.](\d+)/.exec(ua))) os = "iOS " + m[1] + "." + m[2];
     else if (/Windows/.test(ua)) os = "Windows";
@@ -12739,11 +12866,19 @@
       if ((m = browsers[j][0].exec(ua))) { browser = browsers[j][1] + " " + (m[1] || m[2]); break; }
     }
     return {
-      os: os, browser: browser, inApp: inApp,
+      os: os, osHidden: osHidden, browser: browser, inApp: inApp,
       // Desktop Firefox answers storage.persist() with a permission bar, so it is
       // never asked automatically.
       firefoxDesktop: /Firefox\//.test(ua) && !/Android|Mobile|Tablet/.test(ua)
     };
+  }
+
+  // The browser's own answer (userAgentData) is the only place the real Android
+  // version still appears; the user-agent string is the fallback.
+  function systemName(device, hints) {
+    var major = hints ? parseInt(hints.platformVersion, 10) : NaN;
+    if (hints && hints.platform === "Android" && major > 0) return "Android " + major;
+    return device.osHidden ? "Android (version hidden by browser)" : device.os;
   }
 
   function stampDevice() {
@@ -12900,8 +13035,13 @@
       settle(function () {
         return nav.serviceWorker && nav.serviceWorker.getRegistration ? nav.serviceWorker.getRegistration() : "unsupported";
       }, null),
-      settle(function () { return window.caches && caches.keys ? caches.keys() : []; }, [])
+      settle(function () { return window.caches && caches.keys ? caches.keys() : []; }, []),
+      settle(function () {
+        var d = nav.userAgentData;
+        return d && typeof d.getHighEntropyValues === "function" ? d.getHighEntropyValues(["platformVersion"]) : null;
+      }, null)
     ]).then(function (r) {
+      facts.os = systemName(ua, r[4]);
       facts.persisted = typeof r[0] === "boolean" ? r[0] : null;
       if (r[1]) { facts.usage = r[1].usage; facts.quota = r[1].quota; }
       if (r[2] !== "unsupported") facts.sw = !r[2] ? "none" : r[2].waiting ? "waiting" : r[2].active ? "active" : "none";
@@ -12950,6 +13090,123 @@
   ["online", "offline"].forEach(function (name) {
     window.addEventListener(name, function () { if (state.diag.open) refreshDiagnostics(); });
   });
+  // ---------------------------------------------------------------------------
+  // Install prompt. A browser tab can lose its sign-in (Safari evicts storage
+  // after a week of no visits; Samsung Internet and others clear it freely), so
+  // members on a phone are invited to install Minutes as an app. Three entry
+  // points share one action: a home strip from the third visit, an account-menu
+  // item, and a note on the sign-in screen for people who were signed out.
+  // Android uses the browser's own install prompt when it offers one; iPhone has
+  // no such prompt, so it gets a short guide instead.
+  // ---------------------------------------------------------------------------
+  var INSTALL_VISITS_KEY = "minutes_install_visits";
+  var INSTALL_SNOOZE_KEY = "minutes_install_snooze";
+  var WAS_SIGNED_IN_KEY = "minutes_was_signed_in";
+  var INSTALL_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
+  var INSTALL_FROM_VISIT = 3;
+  var installEvent = null;
+
+  function installPlatform() {
+    var nav = window.navigator || {};
+    var ua = String(nav.userAgent || "");
+    if (deviceFromUA(ua).inApp) return "";
+    if (/Android/.test(ua)) return "android";
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return "ios";
+    return "";
+  }
+
+  function runningInstalled() {
+    return window.navigator.standalone === true ||
+      !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  }
+
+  function installNumber(key) {
+    try { return Number(localStorage.getItem(key)) || 0; } catch (e) { return 0; }
+  }
+
+  // Counted once per page load, so a refresh is a visit but re-rendering is not.
+  var installVisits = installNumber(INSTALL_VISITS_KEY) + 1;
+  try { localStorage.setItem(INSTALL_VISITS_KEY, String(installVisits)); } catch (e) {}
+
+  state.install = {
+    platform: installPlatform(),
+    safari: / Version\/[\d.]+ .*Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),
+    strip: false, menu: false, menuLabel: "", note: false, guide: ""
+  };
+
+  // Only once the auth layer has answered "nobody", so an automatic resume never
+  // flashes the "Signed out again?" note before the app opens.
+  function authSignedOut() {
+    var a = window.__AUTH;
+    return !!(a && a.resolved && !a.user);
+  }
+
+  function refreshInstall() {
+    var s = state.install;
+    if (!s) return;
+    var p = s.platform;
+    var offer = !!p && !runningInstalled();
+    var snoozed = Date.now() - installNumber(INSTALL_SNOOZE_KEY) < INSTALL_SNOOZE_MS;
+    var wasSignedIn = false;
+    try { wasSignedIn = !!localStorage.getItem(WAS_SIGNED_IN_KEY); } catch (e) {}
+    // Android only shows the strip when one tap really installs; the menu item and
+    // the sign-in note fall back to the guide when the browser has no prompt.
+    s.strip = offer && installVisits >= INSTALL_FROM_VISIT && !snoozed && (p === "ios" || !!installEvent);
+    s.menu = offer;
+    s.menuLabel = p === "ios" ? "Add to Home Screen" : "Get the app";
+    s.note = offer && wasSignedIn && authSignedOut() && !state.signedIn;
+  }
+
+  // Set on every sign-in and cleared only by choosing Sign out, so the note
+  // speaks to people whose browser signed them out, not to people who left.
+  function rememberSignedIn(on) {
+    try {
+      if (on) localStorage.setItem(WAS_SIGNED_IN_KEY, "1");
+      else localStorage.removeItem(WAS_SIGNED_IN_KEY);
+    } catch (e) {}
+    refreshInstall();
+  }
+
+  window.addEventListener("minutes-auth", refreshInstall);
+  window.addEventListener("minutes-fb-ready", refreshInstall);
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installEvent = e;
+    refreshInstall();
+  });
+  window.addEventListener("appinstalled", function () {
+    installEvent = null;
+    state.install.platform = "";
+    refreshInstall();
+  });
+  if (window.matchMedia) {
+    var standaloneQuery = window.matchMedia("(display-mode: standalone)");
+    if (standaloneQuery.addEventListener) standaloneQuery.addEventListener("change", refreshInstall);
+  }
+
+  state.act.installApp = function () {
+    var s = state.install;
+    if (s.platform === "android" && installEvent) {
+      var e = installEvent;
+      // A captured prompt can be shown only once.
+      installEvent = null;
+      refreshInstall();
+      e.prompt();
+      Promise.resolve(e.userChoice).then(function (choice) {
+        if (choice && choice.outcome === "accepted") { s.platform = ""; refreshInstall(); }
+      }).catch(function () {});
+      return;
+    }
+    if (s.platform) s.guide = s.platform;
+  };
+  state.act.dismissInstall = function () {
+    try { localStorage.setItem(INSTALL_SNOOZE_KEY, String(Date.now())); } catch (e) {}
+    refreshInstall();
+    showToast("It's always in your account menu", "info");
+  };
+  state.act.closeInstallGuide = function () { state.install.guide = ""; };
+
+  refreshInstall();
   // ---- Boot ----
   var began = false, storeStarted = false;
   function startStore() {

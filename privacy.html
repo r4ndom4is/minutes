@@ -656,11 +656,35 @@
   .wrap { max-width: var(--frame-w); margin: 0 auto; padding: calc(var(--sp-4xl) + var(--sat)) var(--sheet-pad) 0; }
 
   /* Pull-to-refresh (standalone PWA loses the native one) */
-  #ptr { position: fixed; top: calc(var(--sat) + 6px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 60; transform: translateY(-48px); opacity: 0; will-change: transform, opacity; }
-  #ptr .ptr-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--border-2); border-top-color: var(--accent); box-sizing: border-box; transition: transform .15s ease; }
-  #ptr.ready .ptr-spinner { transform: scale(1.15); border-color: var(--accent); border-top-color: var(--accent); }
-  #ptr.spin .ptr-spinner { animation: ptrspin .7s linear infinite; }
+  /* The mark sits in the gap the pull opens: pull-to-refresh.js pins this window to
+     the top of that gap and grows it with the content's padding, so the mark is
+     revealed from under the chrome rather than sliding over it. */
+  #ptr { position: fixed; top: 0; left: 0; right: 0; height: 0; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; pointer-events: none; z-index: 60; opacity: 0; color: var(--accent); --p: 0; }
+  #ptr.on-band { color: var(--on-accent); }
+  #ptr .ptr-mark { flex: none; width: 28px; height: 28px; overflow: visible; fill: currentColor;
+    transition: transform .24s cubic-bezier(.34, 1.56, .64, 1); }
+  #ptr.ready .ptr-mark { transform: scale(1.14); }
+  /* The logo counts up with the pull: one bead, then two, then three, each column
+     rising from its base once the one before it is fully up. */
+  #ptr .ptr-col { --i: 0; --r: clamp(0, (var(--p) - var(--i) / 3) * 3, 1); --e: calc(var(--r) * (2 - var(--r)));
+    transform-box: fill-box; transform-origin: 50% 100%; opacity: var(--e);
+    transform: translateY(calc((1 - var(--e)) * 14px)) scaleY(calc(.35 + .65 * var(--e))); }
+  #ptr .ptr-col:nth-child(2) { --i: 1; }
+  #ptr .ptr-col:nth-child(3) { --i: 2; }
+  /* Refreshing: a wave runs across the columns with the welcome mark's 160ms stagger. */
+  #ptr.spin .ptr-col { --p: 1; animation: ptrwave 1.2s ease-in-out infinite; }
+  #ptr.spin .ptr-col:nth-child(2) { animation-delay: .16s; }
+  #ptr.spin .ptr-col:nth-child(3) { animation-delay: .32s; }
+  @keyframes ptrwave { 0%, 38.4%, 100% { transform: none; } 19.2% { transform: translateY(-18px) scaleY(1.1); } }
+  @keyframes ptrpulse { 50% { opacity: .45; } }
   @keyframes ptrspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    #ptr .ptr-mark { transition: none; }
+    #ptr.ready .ptr-mark { transform: none; }
+    #ptr.spin .ptr-col { animation: none; }
+    #ptr.spin .ptr-mark { animation: ptrpulse 1.2s ease-in-out infinite; }
+  }
   .policy { max-width: 68ch; margin: 0 auto;
     padding: calc(var(--sp-4xl) + var(--sat)) var(--sp-3xl) calc(var(--sp-6xl) + env(safe-area-inset-bottom));
     font-size: var(--fs-lg); line-height: var(--lh-loose); overflow-wrap: anywhere; }

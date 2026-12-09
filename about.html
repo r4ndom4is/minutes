@@ -688,6 +688,23 @@
   .policy { max-width: 68ch; margin: 0 auto;
     padding: calc(var(--sp-4xl) + var(--sat)) var(--sp-3xl) calc(var(--sp-6xl) + env(safe-area-inset-bottom));
     font-size: var(--fs-lg); line-height: var(--lh-loose); overflow-wrap: anywhere; }
+  /* The privacy page shares the app's one-row toolbar: a 44px back circle and a
+     28px title, pinned while the policy scrolls under it. About keeps its own
+     text links, so everything here is scoped to .policy-bar. */
+  .policy-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-sm);
+    font-size: var(--fs-lg); background: var(--bg);
+    padding: calc(var(--sp-lg) + var(--sat)) max(var(--sp-3xl), (100% - 68ch) / 2 + var(--sp-3xl)) var(--sp-lg); }
+  .policy-bar.is-scrolled { box-shadow: 0 1px 0 var(--border); }
+  .policy-bar nav { flex: 0 0 auto; display: flex; }
+  .policy-bar .policy-back { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--r-pill); background: var(--card-2); color: var(--text); transition: background .15s ease, color .15s ease; }
+  .policy-bar .policy-back svg { width: 20px; height: 20px; display: block; }
+  .policy-bar .policy-back:hover { background: var(--border); }
+  .policy-bar .policy-back:active { background: var(--accent); color: #fff; }
+  .policy-bar .policy-back:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  .policy-bar h1 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-4xl); font-weight: var(--fw-black);
+    line-height: 1.15; letter-spacing: var(--ls-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .policy-bar + .policy { padding-top: var(--sp-xs); }
   .policy ::selection { background: var(--accent-soft); color: var(--text); }
   .policy a { color: var(--accent); text-underline-offset: 3px; }
   .policy a:hover { color: var(--text); }

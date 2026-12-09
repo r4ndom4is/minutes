@@ -880,38 +880,36 @@
   /* #app is shown by x-show once Alpine boots; [x-cloak] covers the pre-init frame.
      A CSS display:none here would win, because x-show reveals by clearing the
      INLINE display, which then falls back to whatever the stylesheet says. */
-  /* The avatar aligns to the TOP of the greeting, not to the middle of the whole
-     text block. With a 28px title over a subtitle that can run to two lines, a
-     centred avatar drifts down beside the subtitle and stops reading as a pair
-     with the name. */
-  header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-lg); margin-bottom: var(--sp-3xl); }
-  /* The first section owns its lead-in; intervening notices keep their existing header gap. */
-  .base-wrap:not(:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"]), #hubStatus:not(:empty))) > header { margin-bottom: 0; }
-  header .greet { display: flex; align-items: center; gap: var(--sp-md); flex: 1 1 auto; min-width: 0; }
-  header .greet-text { min-width: 0; }
-  /* The greeting is the largest type in the app and should be unambiguous about
-     it. At --fs-2xl it was 22px, the same size as a card name and 2px off the
-     sheet header's 24px: three top-level titles at one volume, which reads as
-     an accident rather than a hierarchy. At --fs-4xl it is plainly first.
-     Tight tracking because display type wants it and body type does not.
-
-     It WRAPS rather than truncating. At this size "Still up, Christopher" does
-     not fit beside the avatar, and ellipsing a person's own name is the one
-     outcome worth spending a second line to avoid. */
-  header h1 { font-size: var(--fs-4xl); font-weight: var(--fw-black); margin: 0;
-              letter-spacing: var(--ls-tight); line-height: var(--lh-tight);
-              overflow-wrap: anywhere; }
-  header h1 #meName.name-long {
-    display: inline-block; max-width: 12ch; overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; vertical-align: bottom; overflow-wrap: normal; word-break: normal;
-    font-size: var(--fs-2xl); line-height: var(--lh-tight);
-  }
-  /* The subtitle states two facts rather than labelling the page. It wraps,
-     because "Three challenges running. You are leading Read-a-thon this month." will not
-     fit one line on a narrow phone and truncating a sentence is worse than
-     running it to two lines. */
-  header .sub { font-size: var(--fs-2xs); color: var(--muted); line-height: var(--lh-normal);
-                margin-top: var(--sp-3xs); }
+  /* ---- TOP TOOLBARS ------------------------------------------------------
+     Home, Settings, Backoffice and Privacy share one fixed row: a 44px band with
+     12px above and below, title at 28px black, controls centred on it. The row
+     never scrolls and never changes height, so pull-to-refresh always opens its
+     gap at the same line. Everything that used to sit under a title (Home's
+     summary sentence, the watermark) moved into the scrolling content, where it
+     can travel down with the pull instead of stretching the bar.
+     The bar is the same colour as the page at rest; a hairline appears only once
+     content has scrolled under it. */
+  .hub-bar { flex: none; box-sizing: border-box; width: 100%; max-width: var(--frame-w); margin: 0 auto;
+    height: calc(44px + 2 * var(--sp-lg)); padding: var(--sp-lg) var(--sheet-pad);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg);
+    position: relative; z-index: 3; background: var(--bg); }
+  .hub-bar.is-scrolled { box-shadow: 0 1px 0 var(--border); }
+  .hub-bar .greet { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+  .hub-bar .greet-text { flex: 1 1 auto; min-width: 0; }
+  /* The greeting is the largest type in the app. It stays on ONE line: activity.js
+     steps it from 28px down to 20px, then drops the time-of-day word, and only a
+     name that still cannot fit at 20px reaches the ellipsis. */
+  .hub-bar h1 { font-size: var(--fs-4xl); font-weight: var(--fw-black); margin: 0;
+    letter-spacing: var(--ls-tight); line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hub-bar h1.no-word .hello-word { display: none; }
+  /* The summary states two facts rather than labelling the page. It wraps,
+     because a long sentence will not fit one line on a narrow phone and
+     truncating a sentence is worse than running it to two lines. */
+  .hub-sub { position: relative; margin-bottom: var(--sp-3xl); }
+  /* The first section owns its lead-in; intervening notices keep the summary's gap. */
+  .base-wrap:not(:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"]), #hubStatus:not(:empty))) > .hub-sub { margin-bottom: 0; }
+  .hub-sub .sub { font-size: var(--fs-2xs); color: var(--muted); line-height: var(--lh-normal); }
   /* ---- ICON BUTTONS ARE CIRCLES ------------------------------------------
      Every icon button in the app is a circle with a soft fill and no border.
      The design language this app follows states it outright: compose every CTA
@@ -937,13 +935,21 @@
   /* While the backoffice is open, hide the tab content and bottom nav so it owns the page. */
   #app.bo-active > .wrap { display: none; }
   #app.bo-active { padding-bottom: 0; }
-  .bo-topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-lg);
-    max-width: var(--frame-w); margin: 0 auto; padding: calc(var(--sp-xl) + var(--sat)) var(--sheet-pad) var(--sp-xl); background: var(--bg); }
-  .bo-title { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); }
-  .bo-close { margin-left: auto; flex: 0 0 auto; width: 44px; height: 44px; padding: 0;
+  /* The same one-row toolbar as Home and Settings: a 44px back control, then a
+     28px title, 12px above and below. It used to close from the right with an
+     x, which made Backoffice the only page that left in the other direction. */
+  .bo-topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-sm);
+    max-width: var(--frame-w); margin: 0 auto; padding: calc(var(--sp-lg) + var(--sat)) var(--sheet-pad) var(--sp-lg); background: var(--bg); }
+  .bo-topbar.is-scrolled { box-shadow: 0 1px 0 var(--border); }
+  .bo-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-4xl); font-weight: var(--fw-black); letter-spacing: var(--ls-tight);
+    line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bo-close { flex: 0 0 auto; width: 44px; height: 44px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); cursor: pointer; }
-  .bo-close svg { width: 18px; height: 18px; }
+    border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); cursor: pointer;
+    transition: background .15s ease, color .15s ease; }
+  .bo-close:hover { background: var(--border); }
+  .bo-close:active { background: var(--accent); color: #fff; }
+  .bo-close:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   .bo-body { max-width: var(--frame-w); margin: 0 auto; padding: 0 var(--sheet-pad) calc(var(--sp-5xl) + var(--sab)); }
   .bo-chall { display: flex; align-items: center; gap: var(--sp-lg); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-lg) var(--sp-xl); margin-bottom: var(--sp-md); background: var(--card-2); }
   .bo-chall-dot { width: 20px; height: 20px; flex: 0 0 auto; border-radius: var(--r-pill);
@@ -1930,7 +1936,6 @@
     }
   }
 
-  header { position: relative; }
   /* Challenges page */
   html.hub-active, html.hub-active body { background: var(--welcome-bg); }
   html.hub-active #app { box-shadow: none; }
@@ -2291,7 +2296,7 @@
   /* The layer itself sits below the inset, so the wrap must NOT charge for it a
      second time. Login still uses the plain .wrap, and it is full-screen, so the
      inset stays in the shared rule and is cancelled here. */
-  .base-wrap { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: var(--sp-4xl);
+  .base-wrap { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: var(--sp-sm);
     padding-bottom: calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
   /* The pop shadow sits in the right margin, so a classic scrollbar gutter would
      slice through it. Scrolling stays, the bar is just not painted. */
@@ -2814,7 +2819,11 @@
   html.settings-active, html.settings-active body { background: var(--welcome-bg); }
   html.settings-active #app { box-shadow: none; }
   html.settings-active #sheet { color: var(--text); }
-  #sheet[data-mode="you"] .sheet-chrome { background: var(--bg); border: none; box-shadow: none; }
+  #sheet[data-mode="you"] .sheet-chrome { background: var(--bg); border: none; box-shadow: none; padding-bottom: var(--sp-lg); }
+  /* One toolbar row, matching Home and Backoffice: 44px back, 28px title. */
+  #sheet[data-mode="you"] #youHead { margin: 0; }
+  #sheet[data-mode="you"] #youHead .rh-name { flex: 1; font-size: var(--fs-4xl); font-weight: var(--fw-black); line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   #sheet[data-mode="you"] .sheet-body { padding-bottom: calc(var(--sp-5xl) + env(safe-area-inset-bottom)); }
   #youBack { background: var(--card-2); color: var(--text); border: none; box-shadow: none; }
   #youAvatar:not([data-photo]) { background-color: var(--accent) !important; color: var(--on-accent); }
@@ -2995,7 +3004,7 @@
      at every weight, so there is no stroke-width here: weight is the variant. */
   .ic { width: 20px; height: 20px; flex: 0 0 auto; display: inline-block;
     vertical-align: middle; fill: currentColor; stroke: none; }
-  .stepper .step .ic, .bo-close .ic { width: 18px; height: 18px; }
+  .stepper .step .ic { width: 18px; height: 18px; }
   .mg-chev .ic, .lb-chev .ic { width: 15px; height: 15px; display: block; }
   /* These two carried a text glyph before, sized by font-size. */
   .mg-chev, .lb-chev { display: inline-flex; align-items: center; }
@@ -3035,14 +3044,18 @@
      challenge header carries its colour to the top. navigation.js clears the class the
      moment the band's bottom scrolls past the inset, so the seam is never visible. */
   .layer-base.is-met-top { background: linear-gradient(var(--accent) 0 var(--sat), var(--bg) var(--sat)); }
-  .activity-wm { position: absolute; z-index: -1; top: 48px; right: calc(-1 * (var(--sheet-pad) + var(--sp-md)));
+  /* The toolbar sits outside the scroller, so it takes the band's colour from the
+     same class: Mulberry while the band is under it, page colour once it has gone. */
+  .layer-base.is-met-top > .hub-bar { background: var(--accent); box-shadow: none; }
+  .activity-wm { position: absolute; z-index: -1; top: var(--sp-xl); right: calc(-1 * (var(--sheet-pad) + var(--sp-md)));
     font-size: 180px; font-weight: var(--fw-black); letter-spacing: var(--ls-numeral); line-height: var(--lh-none);
     color: var(--on-accent); opacity: .14; pointer-events: none; user-select: none; }
-  .base-wrap:has(.activity-home.is-met) > header h1 { color: var(--on-accent); }
-  .base-wrap:has(.activity-home.is-met) > header .sub { color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
+  .layer-base.is-met-top > .hub-bar h1 { color: var(--on-accent); }
+  .base-wrap:has(.activity-home.is-met) > .hub-sub .sub { color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
   /* Avatars use the person's own colour, which can be Mulberry too: a ring keeps the circle visible. */
-  .base-wrap:has(.activity-home.is-met) > header #headAvatar { box-shadow: 0 0 0 2px var(--on-accent); }
-  .base-wrap:has(.activity-home.is-met) > header .head-you:focus-visible { outline-color: var(--on-accent); }
+  .layer-base.is-met-top > .hub-bar #headAvatar { box-shadow: 0 0 0 2px var(--on-accent); }
+  .layer-base.is-met-top > .hub-bar .head-you:focus-visible { outline-color: var(--on-accent); }
+  .layer-base.is-met-top > .hub-bar .tab-badge { box-shadow: 0 0 0 2px var(--accent); }
   .activity-home.is-met :is(.activity-overview, .activity-calendar-link, .activity-day.is-today) { color: var(--on-accent); }
   .activity-home.is-met :is(.slabel, .activity-progress small, .activity-day, .activity-note, .activity-goal-error, .activity-weekly:not(.is-streak)) {
     color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
@@ -3278,15 +3291,11 @@
 
   <!-- LEVEL 0 -- base layer: challenges + you -->
   <div class="layer-base" id="layerBase">
-    <div class="wrap base-wrap" id="baseWrap">
-    <header>
-      <span class="activity-wm" aria-hidden="true" x-show="$store.s.hubActivity.show && $store.s.hubActivity.met" x-text="$store.s.hubActivity.wm"></span>
+    <header class="hub-bar" id="hubBar">
       <div class="greet">
         <div class="greet-text">
-          <h1><span x-text="$store.s.hello.word"></span>, <span id="meName"
-              :class="{ 'name-long': ($store.s.hello.name || '').length > 18 }"
+          <h1 x-effect="$store.s.hello.word; $store.s.hello.name; $nextTick(() => $store.s.act.fitGreeting($el))"><span class="hello-word"><span x-text="$store.s.hello.word"></span>, </span><span id="meName"
               x-text="$store.s.hello.name"></span></h1>
-          <div class="sub" id="tabSub" x-text="$store.s.hello.sub"></div>
         </div>
       </div>
       <div class="account-control">
@@ -3303,6 +3312,11 @@
         </div>
       </div>
     </header>
+    <div class="wrap base-wrap" id="baseWrap">
+    <div class="hub-sub">
+      <span class="activity-wm" aria-hidden="true" x-show="$store.s.hubActivity.show && $store.s.hubActivity.met" x-text="$store.s.hubActivity.wm"></span>
+      <div class="sub" id="tabSub" x-text="$store.s.hello.sub"></div>
+    </div>
 
     <div class="msg msg--banner amb" role="status" aria-live="polite"></div>
 
@@ -4228,8 +4242,8 @@
   <!-- BACKOFFICE (global admins) -->
   <div class="backoffice" id="backofficeView">
     <div class="bo-topbar">
+      <button class="bo-close" id="boClose" aria-label="Close backoffice" title="Close backoffice"><svg class="ic" aria-hidden="true"><use href="#i-caret-left"/></svg></button>
       <h1 class="bo-title">Backoffice</h1>
-      <button class="bo-close" id="boClose" aria-label="Close backoffice"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="bo-body">
       <div class="sect" id="approvalsCard" x-show="$store.s.approvals.total">
@@ -4441,7 +4455,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.3";
+  var VERSION = "19.4";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -7598,9 +7612,15 @@
       LoginWelcome.updateThemeColor();
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
+    var bar = document.getElementById("hubBar");
+    // The toolbar is page-coloured at rest; a hairline marks content scrolled under it.
+    function hairline() { bar.classList.toggle("is-scrolled", wrap.scrollTop > 0); }
+    wrap.addEventListener("scroll", hairline, { passive: true });
     wrap.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
     new MutationObserver(queue).observe(wrap, { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    var bo = document.getElementById("backofficeView"), boBar = bo && bo.querySelector(".bo-topbar");
+    if (boBar) bo.addEventListener("scroll", function () { boBar.classList.toggle("is-scrolled", bo.scrollTop > 0); }, { passive: true });
   })();
 
   // Keep scroll-linked geometry local to the header; the month wheel is independent.
@@ -12652,6 +12672,31 @@
     });
   }
   function refitActivityVerdict() { fitActivityVerdict(document.getElementById("activityVerdict")); }
+  // One line in the toolbar: 28px down to 20px, then without the time-of-day word
+  // from 28px again, and only then the CSS ellipsis.
+  function fitGreeting(h1) {
+    if (!h1) return;
+    h1.classList.remove("no-word");
+    h1.style.fontSize = "";
+    if (!h1.clientWidth) return;
+    // scrollWidth rounds; a fraction of a pixel over still triggers the ellipsis.
+    var range = document.createRange();
+    function fits() {
+      range.selectNodeContents(h1);
+      return range.getBoundingClientRect().width <= h1.getBoundingClientRect().width;
+    }
+    function step() {
+      for (var size = 28; size >= 20; size -= 0.5) {
+        h1.style.fontSize = size + "px";
+        if (fits()) return true;
+      }
+      return false;
+    }
+    if (step()) { if (h1.style.fontSize === "28px") h1.style.fontSize = ""; return; }
+    h1.classList.add("no-word");
+    if (step() && h1.style.fontSize === "28px") h1.style.fontSize = "";
+  }
+  function refitGreeting() { fitGreeting(document.querySelector("#hubBar h1")); }
   // Fresh rather than cached: a save compares the week before and after its own write.
   function activityStreakNow() {
     if (!state.activityLoaded || !state.uid) return null;
@@ -12664,7 +12709,18 @@
     return after.weekly === 1 ? "Goal met. The streak starts here." : "Goal met: that\u2019s " + activityCount(after.weekly) + " weeks running.";
   }
   window.addEventListener("resize", refitActivityVerdict);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitActivityVerdict);
+  // The bar is hidden until sign-in, so width changes (including first show) refit it.
+  (function () {
+    var box = document.querySelector("#hubBar .greet-text"), last = 0;
+    if (!box || !window.ResizeObserver) { window.addEventListener("resize", refitGreeting); return; }
+    // Refitting changes the text size, so wait a frame rather than resize inside the callback.
+    new ResizeObserver(function () {
+      if (box.clientWidth === last) return;
+      last = box.clientWidth;
+      requestAnimationFrame(refitGreeting);
+    }).observe(box);
+  })();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refitActivityVerdict(); refitGreeting(); });
   function hideActivity() {
     closeActivityGoalMenu(false);
     state.activityGoalSaved = false;
@@ -12724,6 +12780,7 @@
   state.act.activityWeek = showActivityWeek;
   state.act.openOlderActivity = openOlderActivity;
   state.act.fitActivityVerdict = fitActivityVerdict;
+  state.act.fitGreeting = fitGreeting;
   state.act.closeActivity = hideActivity;
   state.act.activityMonth = changeActivityMonth;
   state.act.activitySelect = function (date) { state.activitySelected = date; };
@@ -13521,6 +13578,7 @@ ${r?'Expression: "'+r+`"
         anchor = sheetEl.querySelector(".sheet-chrome");
       } else {
         padEl = baseWrap;
+        anchor = document.getElementById("hubBar");
       }
       if (!padEl) return;
       anchorTop = anchor ? anchor.getBoundingClientRect().bottom : padEl.getBoundingClientRect().top;

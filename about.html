@@ -28,16 +28,12 @@
       // element before first paint or the scoped rules would not match yet.
       document.documentElement.setAttribute("data-depth",
         localStorage.getItem("minutes-depth") === "pop" ? "pop" : "soft");
-      // Pre-hide the login screen on reload if a session exists, so a logged-in
-      // user doesn't see a flash of the login card before JS restores their view.
+      // A saved session opens on the launch screen: the welcome layout without
+      // sign-in controls, held until the session is restored or needs the user.
       if (localStorage.getItem("minutes_session_v3")) {
-        document.documentElement.classList.add("has-session");
-        if (!location.hash || location.hash === "#/challenges") {
-          document.documentElement.classList.add("hub-active");
-        }
-      } else {
-        document.documentElement.classList.add("welcome-active");
+        document.documentElement.classList.add("launching");
       }
+      document.documentElement.classList.add("welcome-active");
     } catch (e) {
       document.documentElement.setAttribute("data-theme", "dark");
       document.documentElement.classList.add("welcome-active");
@@ -740,6 +736,30 @@
   <footer><a class="policy-back" href="privacy.html">Privacy policy</a></footer>
 </div>
 <script>
+(function () {
+  // Only an entry opened in this tab straight from the app may go back to it.
+  // The mark lives on the history entry so it survives a Privacy round-trip.
+  var state = history.state || {};
+  if (state.minutesFromApp === undefined) {
+    var fromApp = false;
+    try {
+      var ref = new URL(document.referrer), base = location.pathname.replace(/[^/]*$/, "");
+      fromApp = ref.origin === location.origin && history.length >= 2 &&
+        (ref.pathname === base || ref.pathname === base + "index.html");
+    } catch (e) {}
+    state = Object.assign({}, state, { minutesFromApp: fromApp });
+    try { history.replaceState(state, ""); } catch (e) {}
+  }
+  if (!state.minutesFromApp) return;
+  document.querySelectorAll(".policy-back[href='./']").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  });
+})();
 document.querySelector('meta[name="theme-color"]').setAttribute("content",
   getComputedStyle(document.body).getPropertyValue("--bg").trim());
 

@@ -56,16 +56,12 @@
       // element before first paint or the scoped rules would not match yet.
       document.documentElement.setAttribute("data-depth",
         localStorage.getItem("minutes-depth") === "pop" ? "pop" : "soft");
-      // Pre-hide the login screen on reload if a session exists, so a logged-in
-      // user doesn't see a flash of the login card before JS restores their view.
+      // A saved session opens on the launch screen: the welcome layout without
+      // sign-in controls, held until the session is restored or needs the user.
       if (localStorage.getItem("minutes_session_v3")) {
-        document.documentElement.classList.add("has-session");
-        if (!location.hash || location.hash === "#/challenges") {
-          document.documentElement.classList.add("hub-active");
-        }
-      } else {
-        document.documentElement.classList.add("welcome-active");
+        document.documentElement.classList.add("launching");
       }
+      document.documentElement.classList.add("welcome-active");
     } catch (e) {
       document.documentElement.setAttribute("data-theme", "dark");
       document.documentElement.classList.add("welcome-active");
@@ -720,8 +716,9 @@
   html.welcome-active, html.welcome-active body { background: var(--welcome-bg); }
   #login .wrap { width: 100%; flex: 1; display: flex; flex-direction: column;
     padding-bottom: env(safe-area-inset-bottom); }
-  html.has-session #login { display: none !important; }
-  html.has-session #app { display: block !important; }
+  /* Launch screen: the welcome lead plus connection recovery only, never sign-in controls. */
+  html.launching #login .login-card > :not(.login-lead):not(#loginNetwork):not(#loginStatus):not(#loginRetry) { display: none !important; }
+  html.launching #login .login-legal, html.launching #login .ver-tag { visibility: hidden; }
   #login ::selection { background: var(--accent-soft); color: var(--text); }
   #login button, #login input { font-family: inherit; }
   #login .ver-tag { opacity: 1; }
@@ -3840,8 +3837,7 @@
           <span class="settings-hint">Manage challenges and members</span></span>
           <svg class="ic" aria-hidden="true"><use href="#i-caret-right"/></svg>
         </button>
-        <a class="settings-policy" id="youPrivacy" href="privacy.html" target="_blank" rel="noopener"
-           aria-label="Privacy policy (opens in a new tab)">Privacy policy</a>
+        <a class="settings-policy" id="youPrivacy" href="privacy.html">Privacy policy</a>
         <button type="button" class="settings-logout" id="youLogout">Sign out</button>
       </div>
       </section>
@@ -4455,7 +4451,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.4";
+  var VERSION = "19.5";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -5221,7 +5217,7 @@
     if (!state.signedIn) return null;
     if (!hubDataReady()) return hubSaved;
     var signature = [state.rev, state.uid, state.me, state.activeCid, state.welcomed, state.hourRev,
-      state.activityDay, state.activityGoalRev, state.activityFromCache, state.activityLoadError,
+      state.activityDay, state.activityGoalRev, state.activityLoaded, state.activityFromCache, state.activityLoadError,
       offlineNow(), netSettled, cachePending].join("|");
     if (hubComputed && hubComputed.signature === signature) return hubComputed.value;
     var activity = state.activity;
@@ -5234,6 +5230,12 @@
         defaultPage: activity.defaultPage, pageKey: activity.pageKey, pages: activity.pages
       }
     };
+    // Challenge cards can be current before the full history is. Until it
+    // arrives, keep today's saved streak rather than a "-- / goal" placeholder.
+    if (!state.activityLoaded && !state.activityLoadError && hubSaved &&
+        hubSaved.activity.pages["this"].week.some(function (day) { return day.today && day.date === todayStr(); })) {
+      value.activity = hubSaved.activity;
+    }
     hubComputed = { signature: signature, value: value };
     // Keep the saved view until all requested data, including history, has arrived.
     if (Store.hubComplete && !Store.hubComplete()) return value;
@@ -6437,10 +6439,25 @@
         meta.setAttribute("content", colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim());
       }
     }
+    function endLaunch() {
+      document.documentElement.classList.remove("launching");
+    }
+    // The launch screen holds until the saved session is restored, or until the
+    // person genuinely needs the sign-in, name or error controls it hides.
+    function launchSettled() {
+      var auth = window.__AUTH;
+      return state.signedIn || !window.__FB || (auth && auth.resolved && !auth.user) ||
+        document.getElementById("claimBox").style.display === "block" ||
+        document.getElementById("claimResume").style.display === "block" ||
+        !!(document.getElementById("loginErr").textContent ||
+          document.getElementById("authErr").textContent);
+    }
     function sync() {
       if (!started) return;
-      var signin = !state.signedIn && !(window.__AUTH && window.__AUTH.user) &&
-        !card.classList.contains("onb");
+      var launching = document.documentElement.classList.contains("launching");
+      if (launching && launchSettled()) { endLaunch(); launching = false; }
+      var signin = launching || (!state.signedIn && !(window.__AUTH && window.__AUTH.user) &&
+        !card.classList.contains("onb"));
       login.classList.toggle("login-welcome", signin);
       if (!signin || document.hidden) stop();
       else if (!played) play();
@@ -6477,7 +6494,14 @@
     preference.addEventListener("change", function () { stop(); sync(); });
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("minutes-auth", sync);
-    return { start: function () { started = true; sync(); }, sync: sync, updateThemeColor: updateThemeColor };
+    return {
+      start: function () {
+        started = true;
+        setTimeout(function () { endLaunch(); sync(); }, 10000);
+        sync();
+      },
+      sync: sync, updateThemeColor: updateThemeColor
+    };
   })();
   // ---- Login ----
   function resolveName(input) {
@@ -7142,6 +7166,7 @@
       var sub = document.getElementById("loginSub");
       if (sub) sub.textContent = "Welcome back";
       resEl.style.display = "block";
+      LoginWelcome.sync();
     }
 
     function showClaim() {
@@ -10678,7 +10703,11 @@
         if (!allowed[cid]) clearChallenge(cid);
       });
       if (state.signedIn && state.sheet === "stats" && !allowed[activeCid()]) switchTab("challenges");
-      if (personalReady() && (state.sheet === "stats" || state.manageCid)) historyStarted = true;
+      // History feeds the Home streak too. Starting it here as well as in the card
+      // observer keeps it from stalling when the observer fired before the
+      // memberships and challenge details had settled.
+      if (personalReady() && (state.sheet === "stats" || state.manageCid ||
+          Object.keys(visibleCards).length)) historyStarted = true;
       var desired = {};
       Object.keys(allowed).forEach(function (cid) {
         var detail = (cid === activeCid() && state.sheet === "stats") || cid === state.manageCid;
@@ -10972,6 +11001,18 @@
       firestoreBacked: true,
       start: function () {
         window.addEventListener("minutes-auth", authChanged);
+        // A listener that failed on a flaky connection is retried when the
+        // connection or the app comes back, without waiting for pull-to-refresh.
+        function retryTransient() {
+          if (!profile || document.hidden || navigator.onLine === false) return;
+          var retried = false;
+          Object.keys(listeners).forEach(function (key) {
+            if (listeners[key].failed) { listeners[key].attach(); retried = true; }
+          });
+          if (retried) syncScopes();
+        }
+        window.addEventListener("online", retryTransient);
+        document.addEventListener("visibilitychange", retryTransient);
         document.addEventListener("alpine:init", function () {
           Alpine.effect(function () {
             state.activeCid; state.viewMonth; state.manageCid; state.sheet;
@@ -13346,8 +13387,6 @@
     if (!window.__FB && hydrateChallCache()) renderChallChip();
     var saved = localStorage.getItem(SESSION_KEY);
     if (!window.__FB && saved && resolveName(saved)) doLogin(resolveName(saved));
-    // Release the boot gate now that visibility is decided (restored -> app, else login).
-    document.documentElement.classList.remove("has-session");
     LoginWelcome.start();
   }
   function tryBegin() {

@@ -916,9 +916,12 @@
   .hub-bar .greet-text { flex: 1 1 auto; min-width: 0; }
   /* The greeting is the largest type in the app. It stays on ONE line: activity.js
      steps it from 28px down to 20px, then drops the time-of-day word, and only a
-     name that still cannot fit at 20px reaches the ellipsis. */
-  .hub-bar h1 { font-size: var(--fs-4xl); font-weight: var(--fw-black); margin: 0;
-    letter-spacing: var(--ls-tight); line-height: 1.15;
+     name that still cannot fit at 20px reaches the ellipsis.
+     Inter's descent reaches below a 1.15 line box, and the ellipsis needs
+     overflow: hidden, so the g of "Evening" lost its tail. The padding gives the
+     clip room for descenders and the matching negative margin keeps the layout. */
+  .hub-bar h1 { font-size: var(--fs-4xl); font-weight: var(--fw-black); margin: -.12em 0;
+    padding-block: .12em; letter-spacing: var(--ls-tight); line-height: 1.15;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hub-bar h1.no-word .hello-word { display: none; }
   /* The summary states two facts rather than labelling the page. It wraps,
@@ -1507,9 +1510,39 @@
     padding: var(--sp-md) 0 var(--sp-sm);
     transform: translateY(calc((var(--sp-xs) - var(--sp-md) - var(--timeline-toolbar-space)) * var(--timeline-progress, 0)));
   }
+  /* Compact is one line, like the hub greeting. The wrapped title shrinks toward
+     the fitted size while its lower lines fade; the one-line copy, drawn at the
+     same scale, fades in only past the first line's break, so the first line
+     never changes as the rest of the name runs onto it. */
+  /* The wrapped title keeps its full layout height, so without the clip its box
+     would overhang the content and swallow taps. The bottom inset is the wheel's
+     extra travel over the title's, which puts the edge on the wheel's top. */
+  .timeline-stable .timeline-title {
+    position: relative;
+    clip-path: inset(-1em -100vw calc((var(--sp-sm) - var(--sp-2xs) + var(--timeline-title-shrink, 0px)) * var(--timeline-progress, 0)) -100vw);
+  }
   .timeline-stable .timeline-title .rh-name {
     font-size: 26px; width: 100%; letter-spacing: var(--ls-tight);
-    transform: scale(calc(1 - 4 / 26 * var(--timeline-progress, 0))); transform-origin: top left;
+    /* The mask clips at the border box; this keeps the last line's descenders. */
+    padding-bottom: .15em; margin-bottom: -.15em;
+    transform: scale(calc(1 - var(--timeline-line-fall, .1538) * var(--timeline-progress, 0))); transform-origin: top left;
+    -webkit-mask-image: linear-gradient(#000 0 1.2em, rgb(0 0 0 / calc(1 - var(--timeline-progress, 0) * 2.5)) 0);
+    mask-image: linear-gradient(#000 0 1.2em, rgb(0 0 0 / calc(1 - var(--timeline-progress, 0) * 2.5)) 0);
+  }
+  .rh-name-line { display: none; }
+  .timeline-stable .timeline-title .rh-name-line {
+    display: block; position: absolute; top: var(--sp-md); left: 0; right: 0;
+    margin: -.12em 0; padding-block: .12em; pointer-events: none;
+    font-size: var(--timeline-line-size, 20px); font-weight: var(--fw-bold);
+    /* Tracking is a fixed px token; dividing by the ratio keeps the copy's glyphs on the
+       scaled title's, so the cut lands on the same space at every scroll position. */
+    letter-spacing: calc(var(--ls-tight) / var(--timeline-line-ratio, 1.3)); line-height: var(--lh-tight); color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transform: scale(calc(var(--timeline-line-ratio, 1.3) - (var(--timeline-line-ratio, 1.3) - 1) * var(--timeline-progress, 0)));
+    transform-origin: 0 .12em;
+    opacity: clamp(0, (var(--timeline-progress, 0) - .1) * 3.4, 1);
+    -webkit-mask-image: linear-gradient(to right, transparent var(--timeline-line-cut, 100%), #000 var(--timeline-line-cut, 100%));
+    mask-image: linear-gradient(to right, transparent var(--timeline-line-cut, 100%), #000 var(--timeline-line-cut, 100%));
   }
   .timeline-stable .rh-wheel {
     transform: translateY(calc(-1 * var(--timeline-room) * var(--timeline-progress, 0)));
@@ -1567,7 +1600,7 @@
     background: var(--pa, var(--card)); color: var(--pa-ink);
     border-bottom-color: rgba(0,0,0,.10);
   }
-  #sheet[data-mode="stats"] .rh-name { color: var(--pa-ink); }
+  #sheet[data-mode="stats"] :is(.rh-name, .rh-name-line) { color: var(--pa-ink); }
   #sheet[data-mode="stats"] .rh-back,
   #sheet[data-mode="stats"] .rh-manage {
     background: rgba(0,0,0,.07); color: var(--pa-ink); box-shadow: none;
@@ -1614,7 +1647,7 @@
      its distance to the centre, which changes its size again. That feedback loop
      measured 101.5px vs 85.7px on a single month and read as visible jitter, so
      the centred month is marked by colour and scale only. */
-  .rh-wheel { position: relative; margin: var(--sp-xs) calc(-1 * var(--sheet-pad)) 0;
+  .rh-wheel { position: relative; margin: 0 calc(-1 * var(--sheet-pad)) 0;
     padding-top: 0; background: var(--pa, var(--card)); }
   .rh-wheel::before { content: ""; position: absolute; z-index: 0; left: 0; right: 0;
     top: 12px; height: 1px; background: rgba(20,22,43,.20); pointer-events: none; }
@@ -3206,7 +3239,9 @@
      While the band is under that inset the layer paints it Mulberry too, the way the
      challenge header carries its colour to the top. navigation.js clears the class the
      moment the band's bottom scrolls past the inset, so the seam is never visible. */
-  .layer-base.is-met-top { background: linear-gradient(var(--accent) 0 var(--sat), var(--bg) var(--sat)); }
+  /* The Mulberry runs a few pixels under the opaque toolbar, so a rounded --sat
+     can never leave a hairline of --bg between the inset and the bar. */
+  .layer-base.is-met-top { background: linear-gradient(var(--accent) 0 calc(var(--sat) + 4px), var(--bg) 0); }
   /* The toolbar sits outside the scroller, so it takes the band's colour from the
      same class: Mulberry while the band is under it, page colour once it has gone. */
   .layer-base.is-met-top > .hub-bar { background: var(--accent); box-shadow: none; }
@@ -3662,6 +3697,8 @@
              tracking, and the UA heading margin is cancelled there. -->
         <div class="timeline-title" id="challengeTitle">
           <h1 class="rh-name" id="ccName" x-text="$store.s.chall.name">Challenge</h1>
+          <!-- The compact header's one-line title. navigation.js copies and fits it. -->
+          <span class="rh-name-line" id="ccNameLine" aria-hidden="true"></span>
         </div>
         <div class="rh-wheel">
           <div class="odo-wrap" id="odoWrap" role="group" aria-label="Choose a round">
@@ -4636,7 +4673,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.7";
+  var VERSION = "19.8";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6617,13 +6654,55 @@
       var surface = !state.signedIn ? login : backoffice ? document.getElementById("backofficeView")
         : hub ? document.getElementById("layerBase")
         : settings || challenge ? document.getElementById("sheet") : document.documentElement;
-      if (meta) {
-        var colours = getComputedStyle(surface);
-        var accentTop = surface === login ? login.classList.contains("login-welcome")
-          : hub && surface.classList.contains("is-met-top");
-        meta.setAttribute("content", colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim());
-      }
+      if (!meta) return;
+      var colours = getComputedStyle(surface);
+      var metTop = hub && surface.classList.contains("is-met-top");
+      var accentTop = surface === login ? login.classList.contains("login-welcome") : metTop;
+      // An open challenge's header is its pastel, so the status bar should be too.
+      var pastel = challenge && surface.dataset.mode === "stats"
+        ? (colours.getPropertyValue("--pa").trim() || colours.getPropertyValue("--card").trim()) : "";
+      var top = pastel || colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim();
+      meta.setAttribute("content", top);
+      paintPageTop(pastel || metTop ? top : "");
     }
+    // iOS ignores theme-color. With Reduce Transparency on, or under the island's
+    // glass, it fills the status-bar area from the page background, so html/body
+    // carry the top colour too. That background is also what frames the scaled-down
+    // home while a page opens, closes or is swiped back, so it is cleared at once
+    // and only repainted once that motion has settled. Phones only: on wider
+    // screens html is the visible backdrop around the app frame.
+    var pagePhone = matchMedia("(max-width: 639px)");
+    var pageTopToken = 0;
+    function setPageBackground(colour) {
+      document.documentElement.style.backgroundColor = colour;
+      document.body.style.backgroundColor = colour;
+    }
+    function paintPageTop(colour) {
+      var token = ++pageTopToken;
+      var sheet = document.getElementById("sheet");
+      if (!colour || !pagePhone.matches || (sheet && sheet.classList.contains("dragging"))) {
+        setPageBackground("");
+        return;
+      }
+      if (document.documentElement.dataset.pageTop === colour && document.documentElement.style.backgroundColor) return;
+      setPageBackground("");
+      delete document.documentElement.dataset.pageTop;
+      var app = document.getElementById("app"), base = document.getElementById("layerBase");
+      requestAnimationFrame(function () {
+        if (token !== pageTopToken) return;
+        var moving = document.getAnimations().filter(function (animation) {
+          var target = animation.effect && animation.effect.target;
+          return (target === app || target === base || target === sheet) && animation.playState !== "finished";
+        });
+        Promise.all(moving.map(function (animation) { return animation.finished.catch(function () {}); })).then(function () {
+          if (token !== pageTopToken) return;
+          if (moving.length) { updateThemeColor(); return; }
+          setPageBackground(colour);
+          document.documentElement.dataset.pageTop = colour;
+        });
+      });
+    }
+    if (pagePhone.addEventListener) pagePhone.addEventListener("change", function () { updateThemeColor(); });
     function endLaunch() {
       document.documentElement.classList.remove("launching");
     }
@@ -7831,6 +7910,16 @@
     new MutationObserver(queue).observe(wrap, { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
     var bo = document.getElementById("backofficeView"), boBar = bo && bo.querySelector(".bo-topbar");
     if (boBar) bo.addEventListener("scroll", function () { boBar.classList.toggle("is-scrolled", bo.scrollTop > 0); }, { passive: true });
+    // The status-bar colour follows the open challenge's pastel and the back
+    // swipe. Drag and scroll write inline styles every frame, so react only when
+    // the class list, mode or pastel actually changes.
+    var sheet = document.getElementById("sheet"), sheetKey = "";
+    new MutationObserver(function () {
+      var key = sheet.className + "|" + sheet.dataset.mode + "|" + sheet.style.getPropertyValue("--pa");
+      if (key === sheetKey) return;
+      sheetKey = key;
+      LoginWelcome.updateThemeColor();
+    }).observe(sheet, { attributes: true, attributeFilter: ["class", "style", "data-mode"] });
   })();
 
   // Keep scroll-linked geometry local to the header; the month wheel is independent.
@@ -7841,11 +7930,55 @@
     var title = document.getElementById("ccName");
     if (!sheet || !title || sheet.classList.contains("timeline-stable")) return;
     sheet.classList.add("timeline-stable");
-    // Only wrapping/font readiness changes the reserved space, never scrolling.
-    new ResizeObserver(function (entries) {
-      var height = entries[0].contentRect.height;
-      if (height > 0) sheet.style.setProperty("--timeline-title-shrink", height * 4 / 26 + "px");
-    }).observe(title);
+    // Only the name, its wrapping and font readiness change the compact line,
+    // never scrolling, so every measurement here is outside the scroll path.
+    var queued = false;
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; fitTimelineLine(); }); } }
+    new ResizeObserver(queue).observe(title);
+    new MutationObserver(queue).observe(title, { childList: true, characterData: true, subtree: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    fitTimelineLine();
+  }
+  // The compact header is one line, like the hub greeting: the largest size from
+  // 20px down to 16px that fits, then an ellipsis. The wrapped 26px title scales
+  // to exactly that size, so its first line and the one-line copy coincide.
+  var TIMELINE_FULL = 26;
+  function fitTimelineLine() {
+    var sheet = document.getElementById("sheet");
+    var title = document.getElementById("ccName"), line = document.getElementById("ccNameLine");
+    if (!sheet || !title || !line) return;
+    var text = title.textContent;
+    if (line.textContent !== text) line.textContent = text;
+    var height = title.offsetHeight - (parseFloat(getComputedStyle(title).paddingBottom) || 0);
+    if (!height || !line.clientWidth) return;
+    var size = 20;
+    sheet.style.setProperty("--timeline-line-size", size + "px");
+    while (size > 16 && line.scrollWidth > line.clientWidth + .5) {
+      size -= .5;
+      sheet.style.setProperty("--timeline-line-size", size + "px");
+    }
+    sheet.style.setProperty("--timeline-line-ratio", String(TIMELINE_FULL / size));
+    sheet.style.setProperty("--timeline-line-fall", String(1 - size / TIMELINE_FULL));
+    sheet.style.setProperty("--timeline-title-shrink", Math.max(0, height - size * 1.15) + "px");
+    sheet.style.setProperty("--timeline-line-cut", timelineFirstLineCut(title, line));
+  }
+  // Where the wrapped title's first line ends, in the one-line copy's own
+  // coordinates. The copy is hidden up to there so no word is drawn twice.
+  function timelineFirstLineCut(title, line) {
+    var node = title.firstChild, copy = line.firstChild;
+    if (!node || node.nodeType !== 3 || !copy) return "100%";
+    var range = document.createRange(), top = null, breakAt = -1;
+    for (var i = 0; i < node.length; i++) {
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      var rect = range.getClientRects()[0];
+      if (!rect) continue;
+      if (top === null) top = rect.top;
+      else if (rect.top > top + rect.height / 2) { breakAt = i; break; }
+    }
+    if (breakAt < 0) return "100%";
+    range.setStart(copy, 0); range.setEnd(copy, Math.min(breakAt, copy.length));
+    var box = line.getBoundingClientRect(), scale = box.width / line.offsetWidth || 1;
+    return Math.max(0, (range.getBoundingClientRect().right - box.left) / scale) + "px";
   }
   function syncTimelineHeader() {
     var head = document.getElementById("chalHead");
@@ -10547,6 +10680,12 @@
     var PAGE_SIZE = 24;
     var METADATA_BATCH_SIZE = 10;
     var HISTORY_CONCURRENCY = 12;
+    // A reattached listener answers from the device cache a beat before the
+    // server does. Online, only a cache state that lasts this long is news.
+    var CACHE_NOTE_DELAY = 1200;
+    // Recently viewed months of the open challenge stay subscribed, so going
+    // back to one never waits on (or flashes) a fresh listener.
+    var RECENT_MONTHS = 3, recentMonths = {};
     var listeners = {}, buckets = {}, own = {}, profiles = {}, denied = {}, currentUser = null;
     var profile = null, membershipReady = false, catalogReady = false, pageCursor = null;
     var catalogIds = {}, pendingPages = false, generation = 0, accountDirectory = null, adminPending = {};
@@ -10637,7 +10776,7 @@
     }
     function watch(key, target, receive) {
       if (listeners[key]) return;
-      var record = { target: target, receive: receive, ready: false, failed: false, fromCache: true, serverReady: false, off: null };
+      var record = { target: target, receive: receive, ready: false, failed: false, fromCache: true, cachedSince: 0, serverReady: false, off: null };
       listeners[key] = record;
       function attach() {
         var epoch = generation;
@@ -10647,7 +10786,11 @@
         record.off = fb.onSnapshot(target, { includeMetadataChanges: true }, function (snapshot) {
           if (epoch !== generation || listeners[key] !== record) return;
           record.fromCache = snapshot.metadata.fromCache;
-          if (!record.fromCache) record.serverReady = true;
+          if (!record.fromCache) { record.serverReady = true; record.cachedSince = 0; }
+          else if (!record.cachedSince) {
+            record.cachedSince = Date.now();
+            setTimeout(function () { if (listeners[key] === record && record.cachedSince) renderSoon(); }, CACHE_NOTE_DELAY + 20);
+          }
           record.ready = record.ready || !snapshot.metadata.fromCache ||
             (typeof snapshot.size === "number" ? snapshot.size > 0 : snapshot.exists());
           record.failed = false;
@@ -10682,7 +10825,7 @@
       clearTimeout(renderTimer); renderTimer = null;
       clearTimeout(scopeTimer); scopeTimer = null;
       if (cardObserver) cardObserver.disconnect();
-      cardIds = new WeakMap(); visibleCards = {}; metadataKeys = {}; historyStarted = false; logTargetCids = {};
+      cardIds = new WeakMap(); visibleCards = {}; metadataKeys = {}; historyStarted = false; logTargetCids = {}; recentMonths = {};
       Object.keys(listeners).forEach(stop);
       buckets = {}; own = {}; profiles = {}; denied = {}; profile = null;
       privateNotes = {}; privacyBusy = {}; privacyHealed = {};
@@ -10775,7 +10918,7 @@
             key === "mine:" + cid || key === "private:" + cid || key.indexOf("entries:" + cid + ":") === 0 ||
             key === "requests:" + cid || key.indexOf("myrequest:" + cid + ":") === 0) stop(key);
       });
-      delete privateNotes[cid];
+      delete privateNotes[cid]; delete recentMonths[cid];
       delete roundRequestsByCid[cid];
       membersByCid[cid] = administrator() && adminPending[cid] ? Object.assign({}, adminPending[cid]) : {};
       if (own[cid] && !denied[cid]) membersByCid[cid][own[cid].uid] = own[cid];
@@ -10952,6 +11095,9 @@
             // either way lands on data that is already there.
             if (at > 0) months.push(viewable[at - 1]);
             if (at >= 0 && at < viewable.length - 1) months.push(viewable[at + 1]);
+            var recent = (recentMonths[cid] || []).filter(function (key) { return key !== viewKey && viewable.indexOf(key) >= 0; });
+            recentMonths[cid] = [viewKey].concat(recent).slice(0, RECENT_MONTHS);
+            months = months.concat(recentMonths[cid]);
             // The existing five-day result landing needs the just-finished round.
             if (new Date().getDate() <= RESULT_GRACE_DAYS) {
               var previous = new Date(); previous.setDate(1); previous.setMonth(previous.getMonth() - 1);
@@ -11312,8 +11458,9 @@
         return api.challengeFailed(activeCid()) || !!listeners[key] && listeners[key].failed;
       },
       roundCached: function () {
-        var key = "entries:" + activeCid() + ":" + monthKeyOf(state.viewMonth);
-        return !!listeners[key] && listeners[key].fromCache;
+        var key = "entries:" + activeCid() + ":" + monthKeyOf(state.viewMonth), record = listeners[key];
+        return !!record && record.fromCache &&
+          (offlineNow() || !!record.cachedSince && Date.now() - record.cachedSince >= CACHE_NOTE_DELAY);
       },
       addEntry: function (entry) {
         var blocked = guardWrite(); if (blocked) return blocked;

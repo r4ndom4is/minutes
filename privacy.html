@@ -323,6 +323,10 @@
        pair that still reads as depth on a phone; deeper looked like the sheet
        presentation this replaced. */
     --l1-ms: 380ms; --l1-ease: cubic-bezier(.32,.72,0,1);
+    /* Small things that arrive or answer a press: starts fast, settles long, no
+       overshoot. Anything appearing from a trigger uses this, so a popover, the
+       account menu and a press all share one feel. */
+    --ease-out: cubic-bezier(.23,1,.32,1);
     --l1-scale: .93; --l1-dim: .82;
     /* The hub reorders the tapped card to the top BEFORE the page arrives, so
        the reorder needs its own, longer curve: it is the thing being watched,
@@ -693,9 +697,11 @@
   .policy-bar.is-scrolled { box-shadow: 0 1px 0 var(--border); }
   .policy-bar nav { flex: 0 0 auto; display: flex; }
   .policy-bar .policy-back { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
-    border-radius: var(--r-pill); background: var(--card-2); color: var(--text); transition: background .15s ease, color .15s ease; }
+    border-radius: var(--r-pill); background: var(--card-2); color: var(--text); transition: background .15s ease, color .15s ease, scale 160ms var(--ease-out); }
   .policy-bar .policy-back svg { width: 20px; height: 20px; display: block; }
-  .policy-bar .policy-back:hover { background: var(--border); }
+  @media (hover: hover) and (pointer: fine) {
+    .policy-bar .policy-back:hover { background: var(--border); }
+  }
   .policy-bar .policy-back:active { background: var(--accent); color: #fff; }
   .policy-bar .policy-back:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   .policy-bar h1 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-4xl); font-weight: var(--fw-black);
@@ -703,7 +709,9 @@
   .policy-bar + .policy { padding-top: var(--sp-xs); }
   .policy ::selection { background: var(--accent-soft); color: var(--text); }
   .policy a { color: var(--accent); text-underline-offset: 3px; }
-  .policy a:hover { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .policy a:hover { color: var(--text); }
+  }
   .policy a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .policy .policy-back { display: inline-flex; align-items: center; min-height: 44px;
     padding: var(--sp-sm) var(--sp-lg); margin-left: calc(-1 * var(--sp-lg));

@@ -351,6 +351,10 @@
        pair that still reads as depth on a phone; deeper looked like the sheet
        presentation this replaced. */
     --l1-ms: 380ms; --l1-ease: cubic-bezier(.32,.72,0,1);
+    /* Small things that arrive or answer a press: starts fast, settles long, no
+       overshoot. Anything appearing from a trigger uses this, so a popover, the
+       account menu and a press all share one feel. */
+    --ease-out: cubic-bezier(.23,1,.32,1);
     --l1-scale: .93; --l1-dim: .82;
     /* The hub reorders the tapped card to the top BEFORE the page arrives, so
        the reorder needs its own, longer curve: it is the thing being watched,
@@ -726,7 +730,9 @@
   .login-legal a { display: inline-flex; align-items: center; min-height: 44px;
     color: var(--muted); font-size: var(--fs-xs); line-height: var(--lh-normal);
     padding: var(--sp-sm) var(--sp-md); border-radius: var(--r-pill); text-underline-offset: 3px; }
-  .login-legal a:hover { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .login-legal a:hover { color: var(--text); }
+  }
   .login-card { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center;
     background: none; border: none; padding: var(--sp-6xl) var(--sp-md) var(--sp-4xl); }
   .login-lead { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center;
@@ -744,7 +750,9 @@
   #login .btn { min-height: 48px; padding: var(--sp-xl) var(--sp-2xl); border: none; border-radius: var(--r-pill);
     background: var(--accent); color: var(--on-accent); font-size: var(--fs-sm); font-weight: var(--fw-sm-bold);
     line-height: var(--lh-normal); box-shadow: none; overflow-wrap: anywhere; }
-  #login .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #login .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  }
   #login .btn:active:not(:disabled) { background: var(--accent-pressed); }
   #login .btn:disabled { opacity: 1; background: var(--card-2); color: var(--muted-2); cursor: default; }
   #login .btn-oauth { display: flex; align-items: center; justify-content: center; gap: var(--sp-md);
@@ -753,7 +761,10 @@
     border-radius: var(--r-pill); padding: var(--sp-3xs); box-sizing: content-box; }
   #login .btn-ghost, #login .btn-oauth[data-mode="out"] { background: transparent; color: var(--text);
     text-decoration: underline; text-underline-offset: 3px; }
-  #login .btn-ghost:hover:not(:disabled), #login .btn-oauth[data-mode="out"]:hover:not(:disabled) { background: var(--card-2); }
+  @media (hover: hover) and (pointer: fine) {
+    #login .btn-ghost:hover:not(:disabled),
+    #login .btn-oauth[data-mode="out"]:hover:not(:disabled) { background: var(--card-2); }
+  }
   .btn.btn-oauth[data-mode="out"] svg { background: none; padding: 0; }
   .login-who { color: var(--muted); font-size: var(--fs-xs); margin: var(--sp-md) 0 var(--sp-3xs); overflow-wrap: anywhere; }
   .login-card p.login-hint { font-size: var(--fs-2xs); margin: var(--sp-xl) auto 0; line-height: var(--lh-loose); }
@@ -764,7 +775,9 @@
     width: 100%; max-width: 30ch; align-self: center; overflow-wrap: anywhere; }
   #login #loginRetry { width: fit-content; max-width: 100%; align-self: center;
     margin: 0 0 var(--sp-2xl); background: var(--card-2); color: var(--text); text-decoration: none; }
-  #login #loginRetry:hover:not(:disabled) { background: var(--card); }
+  @media (hover: hover) and (pointer: fine) {
+    #login #loginRetry:hover:not(:disabled) { background: var(--card); }
+  }
   #login #loginRetry:disabled { color: var(--muted-2); }
 
   /* Only the signed-out entrance is full-bleed; account tasks retain their neutral surface. */
@@ -780,13 +793,15 @@
   #login.login-welcome #loginSub { margin-bottom: var(--sp-5xl); }
   #login.login-welcome .btn-oauth { width: 100%; max-width: var(--welcome-action-width); min-height: 52px; }
   #login.login-welcome .btn-oauth:not(:disabled) { background: var(--on-accent); color: var(--accent); }
-  #login.login-welcome .btn-oauth:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--on-accent) 94%, var(--accent)); }
+  @media (hover: hover) and (pointer: fine) {
+    #login.login-welcome .btn-oauth:hover:not(:disabled) { background: color-mix(in srgb, var(--on-accent) 94%, var(--accent)); }
+  }
   #login.login-welcome .btn-oauth:active:not(:disabled) {
     background: color-mix(in srgb, var(--on-accent) 88%, var(--accent)); }
   #login.login-welcome #loginRetry { border: 1px solid currentColor; background: transparent; color: var(--on-accent); }
-  #login.login-welcome #loginRetry:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--on-accent) 12%, var(--accent)); }
+  @media (hover: hover) and (pointer: fine) {
+    #login.login-welcome #loginRetry:hover:not(:disabled) { background: color-mix(in srgb, var(--on-accent) 12%, var(--accent)); }
+  }
   #login.login-welcome #loginRetry:disabled { border-style: dashed; cursor: not-allowed; }
   #login.login-welcome .login-spin { border-color: color-mix(in srgb, var(--on-accent) 35%, var(--accent));
     border-top-color: var(--on-accent); }
@@ -806,11 +821,15 @@
   #login .install-note-go { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; padding: 0 var(--sp-2xl);
     border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
     font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); white-space: nowrap; cursor: pointer; }
-  #login .install-note-go:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #login .install-note-go:hover { background: var(--accent-hover); }
+  }
   #login .install-note-go:active { background: var(--accent-pressed); }
   #login .install-note-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   #login.login-welcome .install-note-go { background: var(--on-accent); color: var(--accent); }
-  #login.login-welcome .install-note-go:hover { background: color-mix(in srgb, var(--on-accent) 94%, var(--accent)); }
+  @media (hover: hover) and (pointer: fine) {
+    #login.login-welcome .install-note-go:hover { background: color-mix(in srgb, var(--on-accent) 94%, var(--accent)); }
+  }
   #login.login-welcome .install-note-go:active { background: color-mix(in srgb, var(--on-accent) 88%, var(--accent)); }
   #login.login-welcome .install-note-go:focus-visible { outline-color: var(--on-accent); }
   @media (max-width: 359px) {
@@ -865,7 +884,9 @@
     font-size: var(--fs-xs); line-height: var(--lh-normal); text-align: center;
     text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-family: inherit; }
   .login-card.onb .onb-alt { display: block; }
-  .onb-alt:hover:not(:disabled) { background: var(--card-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .onb-alt:hover:not(:disabled) { background: var(--card-2); }
+  }
 
   #loginBrand { color: var(--accent); }
   #loginBrand .h2-column { transform-box: fill-box; transform-origin: center bottom; }
@@ -943,8 +964,10 @@
   .bo-close { flex: 0 0 auto; width: 44px; height: 44px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); cursor: pointer;
-    transition: background .15s ease, color .15s ease; }
-  .bo-close:hover { background: var(--border); }
+    transition: background .15s ease, color .15s ease, scale 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .bo-close:hover { background: var(--border); }
+  }
   .bo-close:active { background: var(--accent); color: #fff; }
   .bo-close:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   .bo-body { max-width: var(--frame-w); margin: 0 auto; padding: 0 var(--sheet-pad) calc(var(--sp-5xl) + var(--sab)); }
@@ -968,7 +991,9 @@
     font-size: var(--fs-xs); font-weight: var(--fw-md); color: var(--muted); }
   .manage-colour-name { text-transform: capitalize; }
   .manage-colour-swatch { flex: 0 0 auto; width: 18px; height: 18px; border-radius: var(--r-pill); border: 1px solid var(--border-2); }
-  .modal.manage-modal .manage-details:hover { background: var(--border); }
+  @media (hover: hover) and (pointer: fine) {
+    .modal.manage-modal .manage-details:hover { background: var(--border); }
+  }
   html[data-depth="pop"] .modal.manage-modal .manage-details { border: 2px solid var(--ink); }
   .modal.manage-modal #manageBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .modal.manage-modal .modal-actions { flex: 0 0 auto; gap: var(--sp-lg); margin-top: var(--sp-2xl); padding-top: var(--sp-2xl); border-top: 1px solid var(--border); }
@@ -1064,8 +1089,8 @@
   position: absolute; top: calc(100% + var(--sp-sm)); left: 0; right: 0; z-index: 30;
   max-height: min(22rem, 60vh); overflow-y: auto; overscroll-behavior: contain;
   background: var(--card); border: 1px solid var(--border-2); border-radius: var(--r-xl); padding: var(--sp-sm) 0; box-shadow: var(--shadow-pop);
-  opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none;
-  transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.97); transform-origin: top center; pointer-events: none;
+  transition: opacity .16s var(--ease-out), transform .16s var(--ease-out), visibility 0s linear .16s;
 }
 .log-pop.show { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
 @media (prefers-reduced-motion: reduce) { .log-pop { transform: none; } }
@@ -1134,9 +1159,13 @@
     position: absolute; top: calc(100% + var(--sp-sm)); left: calc((100cqw - var(--calendar-pop-width)) / 2); z-index: 30;
     width: var(--calendar-pop-width); background: var(--card); border: 1px solid var(--border-2);
     border-radius: var(--r-xl); padding: var(--sp-lg) 0; box-shadow: var(--shadow-pop);
-    opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.97); transform-origin: top center; pointer-events: none;
+    transition: opacity .16s var(--ease-out), transform .16s var(--ease-out), visibility 0s linear .16s;
   }
-  .cal-pop.show { opacity: 1; transform: none; pointer-events: auto; }
+  /* Hidden, not just transparent, once closed: an invisible calendar must not
+     stay in the tab order or the accessibility tree. */
+  .cal-pop.show { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
+  @media (prefers-reduced-motion: reduce) { .cal-pop { transform: none; } }
   .calendar-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
     gap: var(--sp-sm); width: 100%; max-width: calc(7 * 44px); min-height: 44px;
     margin-inline: auto; padding-inline: var(--sp-lg); }
@@ -1147,7 +1176,9 @@
   .cal-nav { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center;
     padding: 0; border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); cursor: pointer; }
   .cal-nav .ic { width: 18px; height: 18px; }
-  .cal-nav:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .cal-nav:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  }
   .cal-nav:active:not(:disabled) { background: var(--accent); color: var(--on-accent); }
   .cal-nav:disabled { color: var(--muted); background: none; cursor: default; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; width: 100%; max-width: calc(7 * 44px); margin-inline: auto; }
@@ -1163,14 +1194,18 @@
   .calendar-date.is-selected .calendar-day { box-shadow: 0 0 0 2px var(--calendar-selection-surface, var(--card)), 0 0 0 4px var(--text); }
   .modal .calendar-date:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-md); }
   .calendar-date:disabled { color: var(--muted); cursor: default; }
-  .calendar-date:not(:disabled):not(.future):not(.is-active):hover .calendar-day { background: var(--accent-soft); color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .calendar-date:not(:disabled):not(.future):not(.is-active):hover .calendar-day { background: var(--accent-soft); color: var(--accent); }
+  }
   .cal-cell.blank { visibility: hidden; cursor: default; padding: 0; }
   .cal-cell.future { color: var(--muted); cursor: not-allowed; }
   .cal-foot { margin: var(--sp-sm) var(--sp-lg) 0; }
   .cal-foot button { width: 100%; min-height: 44px; padding: var(--sp-sm) var(--sp-lg); border-radius: var(--r-pill);
     border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font: inherit;
     font-weight: var(--fw-sm-bold); font-size: var(--fs-sm); line-height: var(--lh-normal); cursor: pointer; }
-  .cal-foot button:hover { background: var(--accent-soft); color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .cal-foot button:hover { background: var(--accent-soft); color: var(--accent); }
+  }
   .cal-foot button:active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
   /* Custom minutes stepper - native spinners removed */
@@ -1381,25 +1416,28 @@
     background: var(--mv-bg); border: 1px solid var(--mv-bd); border-radius: var(--r-card);
     padding: var(--sp-md) var(--sp-lg); margin: var(--sp-2xl) 0 0; cursor: pointer;
     font-family: inherit; -webkit-tap-highlight-color: transparent;
-    transition: background .45s ease, border-color .45s ease; }
+    transition: background .28s ease, border-color .28s ease; }
   .motiv.scope-today { --mv-bg: var(--tile-accent-bg); --mv-bd: var(--tile-accent-bd); }
   .motiv.scope-month { --mv-bg: var(--card); --mv-bd: var(--border); }
   /* Only the text fades during a scope swap — the box stays put and cross-fades its colour. */
   .motiv.fading .motiv-text { opacity: 0; }
-  .motiv .motiv-tail { position: absolute; top: -6px; width: 11px; height: 11px; pointer-events: none;
+  /* The tail rides a full-width track so the scope swap moves it with a compositor transform:
+     25% of the bubble for today, plus half the track (50% of the bubble) for month = 75%. */
+  .motiv .motiv-track { position: absolute; left: 0; right: 0; top: -6px; height: 11px; pointer-events: none;
+    transition: transform .36s cubic-bezier(.77,0,.175,1); }
+  .motiv.scope-month .motiv-track { transform: translateX(50%); }
+  .motiv .motiv-tail { position: absolute; top: 0; left: 25%; width: 11px; height: 11px;
     background: var(--mv-bg); border-left: 1px solid var(--mv-bd); border-top: 1px solid var(--mv-bd);
     transform: translateX(-50%) rotate(45deg);
-    transition: left .5s cubic-bezier(.4,0,.2,1), background .45s ease, border-color .45s ease; }
-  .motiv.scope-today .motiv-tail { left: 25%; }
-  .motiv.scope-month .motiv-tail { left: 75%; }
+    transition: background .28s ease, border-color .28s ease; }
   .motiv .motiv-text { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: var(--fw-sm-bold); line-height: var(--lh-loose); color: var(--text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .5s ease; }
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s ease; }
   .motiv.lead .motiv-text { color: var(--motiv-lead); }
   .motiv.warn .motiv-text { color: var(--motiv-warn); }
   .motiv.climb .motiv-text { color: var(--motiv-climb); }
   .motiv.zero .motiv-text { color: var(--motiv-zero); }
   .motiv.seed .motiv-text, .motiv.past .motiv-text { color: var(--muted); }
-  @media (prefers-reduced-motion: reduce) { .motiv, .motiv .motiv-tail { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .motiv, .motiv .motiv-track, .motiv .motiv-tail { transition: none; } }
 
   /* Month carousel */
   /* Bottom margin pairs with .sheet-chrome's own 10px bottom padding, so the gap
@@ -1454,8 +1492,10 @@
      challenge, so it should look like it. The back button matches: the design
      doc calls these two a matched pair at each end of one row, and a pair that
      differs by 8px is not a pair. */
-  .rh-back { flex: 0 0 auto; width: 44px; height: 44px; margin-right: var(--sp-hair); border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s ease, color .15s ease; }
-  .rh-back:hover { background: var(--border); }
+  .rh-back { flex: 0 0 auto; width: 44px; height: 44px; margin-right: var(--sp-hair); border-radius: var(--r-pill); border: none; background: var(--card-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s ease, color .15s ease, scale 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .rh-back:hover { background: var(--border); }
+  }
   /* The manage control. Deliberately the same object as .rh-back, mirrored to
      the other end of the row: same 36px circle, same surface, same ink. The
      header is the one place in the app where a per-challenge control lines up
@@ -1464,11 +1504,13 @@
                width: 44px; height: 44px; border-radius: var(--r-pill); border: none;
                background: var(--card-2); color: var(--muted);
                display: inline-flex; align-items: center; justify-content: center;
-               cursor: pointer; transition: background .15s ease, color .15s ease; }
+               cursor: pointer; transition: background .15s ease, color .15s ease, scale 160ms var(--ease-out); }
   .rh-manage svg { width: 22px; height: 22px; display: block; }
   .rh-more { position: relative; display: block; width: 3px; height: 3px; border-radius: var(--r-pill);
     background: currentColor; opacity: .82; box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; }
-  .rh-manage:hover { background: var(--border); color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .rh-manage:hover { background: var(--border); color: var(--text); }
+  }
   .rh-manage:active { background: var(--accent); color: #fff; }
   .rh-back:active { background: var(--accent); color: #fff; }
   /* Keyboard focus on the pastel chrome. Both controls had hover and active but
@@ -1502,8 +1544,10 @@
   #sheet[data-mode="stats"] .rh-manage {
     background: rgba(0,0,0,.07); color: var(--pa-ink); box-shadow: none;
   }
-  #sheet[data-mode="stats"] .rh-back:hover,
-  #sheet[data-mode="stats"] .rh-manage:hover { background: rgba(0,0,0,.13); color: var(--pa-ink); }
+  @media (hover: hover) and (pointer: fine) {
+    #sheet[data-mode="stats"] .rh-back:hover,
+    #sheet[data-mode="stats"] .rh-manage:hover { background: rgba(0,0,0,.13); color: var(--pa-ink); }
+  }
   #sheet[data-mode="stats"] .rh-back:focus-visible,
   #sheet[data-mode="stats"] .rh-manage:focus-visible { outline-color: var(--pa-ink); }
   #sheet[data-mode="stats"] .odo-m { color: transparent; }
@@ -1636,7 +1680,9 @@
     padding: var(--sp-2xs) var(--sp-md); font: inherit; font-size: var(--fs-2xs); font-weight: var(--fw-bold);
     min-width: 44px; min-height: 44px;
     line-height: var(--lh-snug); white-space: nowrap; cursor: pointer; }
-  .msg .m-act:hover { background: color-mix(in srgb, var(--f) 12%, transparent); }
+  @media (hover: hover) and (pointer: fine) {
+    .msg .m-act:hover { background: color-mix(in srgb, var(--f) 12%, transparent); }
+  }
   .msg .m-act:focus-visible { outline: 2px solid var(--f); outline-offset: 3px; }
   /* With an action, text and icon centre on the 44px pill rather than
      sitting at the top of a box the pill has made taller. */
@@ -1681,7 +1727,9 @@
     width: 100%; min-height: 52px; margin-top: 0; border-radius: var(--r-pill);
     background: var(--accent); color: var(--on-accent); border: none;
   }
-  .update-now:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .update-now:hover { background: var(--accent-hover); }
+  }
   .update-now:active { background: var(--accent-pressed); }
   .update-now:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -1746,7 +1794,9 @@
     font-size: var(--fs-2xs); cursor: pointer; text-transform: uppercase; letter-spacing: var(--ls-wider);
     flex: 0 0 auto; min-width: 44px; min-height: 44px; border-radius: var(--r-pill);
     font-family: inherit; line-height: var(--lh-snug); padding: 0; }
-  .pop .pop-act:hover { background: color-mix(in srgb, var(--f) 12%, transparent); }
+  @media (hover: hover) and (pointer: fine) {
+    .pop .pop-act:hover { background: color-mix(in srgb, var(--f) 12%, transparent); }
+  }
   .pop .pop-act:focus-visible { outline: 2px solid var(--f); outline-offset: 3px; }
   /* Inset from the rounded ends so the countdown reads as a deliberate rule
      rather than a bar clipped by the corner radius. */
@@ -1853,7 +1903,10 @@
   /* Popup close (× top-right) — dismiss, never destructive */
   .modal-x { position: absolute; top: var(--sp-4xl); right: var(--sp-4xl); width: 44px; height: 44px; padding: 0; border: none; background: var(--card-2); color: var(--text); border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; }
   .modal-x svg { width: 18px; height: 18px; }
-  .modal-x:hover, .modal-x:active { background: var(--border-2); }
+  .modal-x:active { background: var(--border-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .modal-x:hover { background: var(--border-2); }
+  }
   .modal button { font-family: inherit; }
   .modal :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   html[data-focus-input="pointer"] :is(#layerBase .activity-home button, .modal-overlay .modal-x):focus-visible { outline: none; }
@@ -1884,7 +1937,10 @@
   /* Destructive remove (trash) — shared across every per-row delete */
   .icon-del { border: none; background: none; color: var(--muted); cursor: pointer; padding: var(--sp-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-sm); flex: 0 0 auto; }
   .icon-del svg { width: 16px; height: 16px; }
-  .icon-del:hover, .icon-del:active { color: var(--danger); }
+  .icon-del:active { color: var(--danger); }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-del:hover { color: var(--danger); }
+  }
 
   /* Tabs */
   .tab-panel { display: none; }
@@ -1896,13 +1952,25 @@
     width: 220px; max-width: calc(100vw - 2 * var(--sheet-pad)); padding: var(--sp-sm);
     display: flex; flex-direction: column; gap: var(--sp-2xs);
     background: var(--card); color: var(--text); border: 1px solid var(--border);
-    border-radius: var(--r-xl); box-shadow: var(--elev); }
-  .account-menu[hidden] { display: none; }
+    border-radius: var(--r-xl); box-shadow: var(--elev);
+    transform-origin: top right;
+    transition: opacity .16s var(--ease-out), transform .16s var(--ease-out),
+                display .12s allow-discrete; }
+  /* Grows from the avatar it belongs to and leaves a little faster than it came.
+     @starting-style gives the enter state without a frame of JS, and the menu
+     keeps its layout from the first frame, which items() relies on. */
+  @starting-style { .account-menu { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  .account-menu[hidden] { display: none; opacity: 0; transform: translateY(-4px) scale(.97);
+    pointer-events: none; transition-duration: .12s; }
+  @media (prefers-reduced-motion: reduce) { .account-menu { transition: none; } }
   .account-menu button { min-height: 44px; padding: var(--sp-md) var(--sp-lg);
     border: none; border-radius: var(--r-pill); background: transparent; color: inherit;
     font-family: inherit; font-size: var(--fs-md); font-weight: var(--fw-sm-bold);
     text-align: left; cursor: pointer; }
-  .account-menu button:hover, .account-menu button:active { background: var(--card-2); }
+  .account-menu button:active { background: var(--card-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .account-menu button:hover { background: var(--card-2); }
+  }
   .account-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .account-menu .account-menu-logout { margin-top: var(--sp-sm); }
   html[data-depth="pop"] .account-menu { border: 2px solid var(--ink); box-shadow: none; }
@@ -1911,7 +1979,9 @@
     cursor: pointer; display: inline-flex; border-radius: 50%;
     transition: transform .15s ease, box-shadow .15s ease;
   }
-  .head-you:hover { transform: translateY(-1px); }
+  @media (hover: hover) and (pointer: fine) {
+    .head-you:hover { transform: translateY(-1px); }
+  }
   .head-you:active { transform: translateY(0); }
   .head-you:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .tab-badge {
@@ -1939,7 +2009,9 @@
   #layerBase { color: var(--text); }
   #layerBase ::selection { background: var(--accent-soft); color: var(--text); }
   #layerBase .fab { color: var(--on-accent); }
-  #layerBase .fab:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #layerBase .fab:hover { background: var(--accent-hover); }
+  }
   #layerBase .fab:active { background: var(--accent-pressed); }
   #layerBase .head-you { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
   #headAvatar { width: 52px; height: 52px; font-size: var(--fs-2xl); }
@@ -1959,14 +2031,18 @@
   html.hub-active #challModal input { min-height: 48px; border-color: var(--field-edge); caret-color: var(--accent); }
   html.hub-active #challModal input::placeholder { color: var(--muted); opacity: 1; }
   html.hub-active #challModal .mbtn.primary { color: var(--on-accent); }
-  html.hub-active #challModal .mbtn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    html.hub-active #challModal .mbtn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  }
   html.hub-active #challModal .mbtn.primary:active:not(:disabled) { background: var(--accent-pressed); }
   html.hub-active #challModal :is(button, input):focus-visible {
     outline: 2px solid var(--accent); outline-offset: 3px;
   }
   @media (prefers-reduced-motion: reduce) {
     #layerBase .head-you { transition: none; }
-    #layerBase .head-you:hover { transform: none; }
+    @media (hover: hover) and (pointer: fine) {
+      #layerBase .head-you:hover { transform: none; }
+    }
   }
   .sub-note { color: var(--muted); font-size: var(--fs-xs); margin: calc(-1 * var(--sp-3xs)) 0 var(--sp-lg); }
   #hubStatus { margin: 0; line-height: var(--lh-normal); overflow-wrap: anywhere; }
@@ -2001,7 +2077,7 @@
     width: 34px; height: 34px; flex: 0 0 auto; padding: 0; cursor: pointer;
     border: none; border-radius: var(--r-pill); background: var(--sw);
     box-shadow: 0 0 0 1px rgba(0,0,0,.18) inset;
-    transition: box-shadow .15s ease, transform .06s ease;
+    transition: box-shadow .15s ease, transform .14s var(--ease-out);
   }
   .swatch:active { transform: scale(.94); }
   .swatch.on {
@@ -2028,7 +2104,9 @@
      to start moving - so a tap read as nothing happening. .97 is the standard
      press depth and is actually felt. */
   .chall-row.tappable { cursor: pointer; transition: transform .12s cubic-bezier(.2,.8,.3,1), filter .15s ease; }
-  .chall-row.tappable:hover { filter: brightness(1.03); }
+  @media (hover: hover) and (pointer: fine) {
+    .chall-row.tappable:hover { filter: brightness(1.03); }
+  }
   .chall-row.tappable:active { transform: scale(.97); }
   @media (prefers-reduced-motion: reduce) {
     .chall-row.tappable { transition: none; }
@@ -2170,7 +2248,9 @@
   .nudge-btn { flex: 0 0 auto; min-height: 44px; background: var(--accent); color: var(--on-accent); border: none;
     border-radius: var(--r-pill); font-family: inherit; font-weight: var(--fw-black); font-size: var(--fs-xs);
     line-height: var(--lh-normal); padding: var(--sp-sm) var(--sp-2xl); cursor: pointer; }
-  .nudge-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .nudge-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  }
   .nudge-btn:active:not(:disabled) { background: var(--accent-pressed); }
   .nudge-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .nudge-btn:disabled { background: var(--border-2); color: var(--muted); cursor: default; }
@@ -2188,11 +2268,15 @@
   .install-strip-go { flex: 0 0 auto; min-height: 44px; padding: 0 var(--sp-2xl); border: none;
     border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
     font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; }
-  .install-strip-go:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .install-strip-go:hover { background: var(--accent-hover); }
+  }
   .install-strip-go:active { background: var(--accent-pressed); }
   .install-strip-x { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px;
     border: none; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-  .install-strip-x:hover { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .install-strip-x:hover { color: var(--text); }
+  }
   .install-strip-x .ic { width: 18px; height: 18px; }
   :is(.install-strip-go, .install-strip-x):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -2211,7 +2295,9 @@
   .install-steps .glyph svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #installGuide .mbtn.primary { color: var(--on-accent); }
-  #installGuide .mbtn.primary:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #installGuide .mbtn.primary:hover { background: var(--accent-hover); }
+  }
   #installGuide .mbtn.primary:active { background: var(--accent-pressed); }
   .guard-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
   .guard-row + .guard-row { margin-top: var(--sp-md); }
@@ -2397,9 +2483,12 @@
 
   /* The floating add button is not part of the page, it sits over it, so it
      arrives after the page has landed rather than travelling with it. */
-  @keyframes fabIn { from { transform: scale(0); opacity: 0 }
-                     to   { transform: scale(1); opacity: 1 } }
-  #app.l1 #sheet .fab { animation: fabIn .3s cubic-bezier(.2,.9,.3,1.3) .26s both; }
+  /* From .9, not from nothing: a button that grows out of a point reads as
+     conjured; one that firms up from slightly smaller reads as arriving. No
+     overshoot either, the page beneath has just settled and should stay settled. */
+  @keyframes fabIn { from { transform: scale(.9); opacity: 0 }
+                     to   { transform: none; opacity: 1 } }
+  #app.l1 #sheet .fab { animation: fabIn .24s var(--ease-out) .26s both; }
   /* The page used to arrive fully formed, which is why it read as a slab rather
      than a place you had gone to. 9px at 40ms intervals is enough to feel
      assembled without becoming a performance. Capped at the fifth child so a
@@ -2408,10 +2497,12 @@
                       to   { opacity: 1; transform: none } }
   #app.l1 #statsblockView > * { animation: riseIn .34s var(--l1-ease) both; }
   #app.l1 #statsblockView > *:nth-child(1) { animation-delay: .10s }
-  #app.l1 #statsblockView > *:nth-child(2) { animation-delay: .14s }
-  #app.l1 #statsblockView > *:nth-child(3) { animation-delay: .18s }
+  /* Gaps shrink as the page fills (50, 40, 30, 20ms): an even beat reads as a
+     queue, a decelerating one as a single gesture landing. */
+  #app.l1 #statsblockView > *:nth-child(2) { animation-delay: .15s }
+  #app.l1 #statsblockView > *:nth-child(3) { animation-delay: .19s }
   #app.l1 #statsblockView > *:nth-child(4) { animation-delay: .22s }
-  #app.l1 #statsblockView > *:nth-child(n+5) { animation-delay: .26s }
+  #app.l1 #statsblockView > *:nth-child(n+5) { animation-delay: .24s }
   @media (prefers-reduced-motion: reduce) {
     #app.l1 #sheet .fab, #app.l1 #statsblockView > * { animation: none; }
   }
@@ -2473,6 +2564,25 @@
     .fab, .fab .fab-label { transition: none; }
   }
   .fab:active { transform: scale(.94); box-shadow: var(--shadow-fab-active); }
+  /* Press feedback for the small controls that only changed colour. The
+     independent scale property composes with any transform a control already
+     has, and :where() keeps this at zero specificity so it never outranks a
+     control's own rules. The four that declare their own transition add scale
+     to it in place. Primary .btn/.mbtn and the FAB keep their existing presses. */
+  :where(.gear, .bo-close, .pe-chip:not(.current), .log-edit, .cal-nav, .cal-foot button,
+    .stepper .step, .quick button, .rh-back, .rh-manage, .policy-back, .nudge-btn,
+    .install-strip-go, .install-note-go, .modal-x, .update-now, .jt-btn,
+    .settings-logout, .settings-change, .onb-alt) { transition: scale 160ms var(--ease-out); }
+  :where(.gear, .bo-close, .pe-chip:not(.current), .log-edit, .cal-nav, .cal-foot button,
+    .stepper .step, .quick button, .rh-back, .rh-manage, .policy-back, .nudge-btn,
+    .install-strip-go, .install-note-go, .modal-x, .update-now, .jt-btn,
+    .settings-logout, .settings-change, .onb-alt):active:not(:disabled) { scale: .97; }
+  @media (prefers-reduced-motion: reduce) {
+    :where(.gear, .bo-close, .pe-chip, .log-edit, .cal-nav, .cal-foot button,
+      .stepper .step, .quick button, .rh-back, .rh-manage, .policy-back, .nudge-btn,
+      .install-strip-go, .install-note-go, .modal-x, .update-now, .jt-btn,
+      .settings-logout, .settings-change, .onb-alt):active { scale: none; }
+  }
   /* You is settings, not a round, so there is nothing here to log into. */
   #sheet[data-mode="you"] .fab { display: none; }
   /* The sheet is level 1 for both a challenge and You, so its chrome swaps to
@@ -2763,12 +2873,17 @@
   #backofficeView :is(.ar-btn, .roletoggle) { min-height: 44px; border-radius: var(--r-pill);
     font-size: var(--fs-xs); font-weight: var(--fw-sm-bold); letter-spacing: normal; text-transform: capitalize; }
   #backofficeView .ar-approve, #backofficeView .btn:not(.ghost) { color: var(--on-accent); }
-  #backofficeView .ar-approve:hover, #backofficeView .btn:not(.ghost):hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #backofficeView .ar-approve:hover,
+    #backofficeView .btn:not(.ghost):hover { background: var(--accent-hover); }
+  }
   #backofficeView :is(.ar-approve, .btn:not(.ghost)):active { background: var(--accent-pressed); }
   #backofficeView .roletoggle.on { background: var(--accent-soft); color: var(--accent); }
   #backofficeView .member { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: var(--sp-sm); }
   #backofficeView .cr-edit { width: 44px; min-width: 44px; height: 44px; border-radius: var(--r-pill); }
-  #backofficeView :is(.bo-close, .cr-edit):hover { background: var(--border-2); }
+  @media (hover: hover) and (pointer: fine) {
+    #backofficeView :is(.bo-close, .cr-edit):hover { background: var(--border-2); }
+  }
   #backofficeView .btn { min-height: 48px; border-radius: var(--r-pill); }
   #boCreateChall { display: flex; align-items: center; justify-content: center; gap: var(--sp-sm); margin-top: var(--sp-2xl); }
   #backofficeView input { min-height: 48px; border-color: var(--field-edge); caret-color: var(--accent); }
@@ -2838,26 +2953,38 @@
     border: none; border-radius: var(--r-pill); background: transparent; color: var(--muted);
     font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; }
   .settings-choice button.on { background: var(--accent); color: var(--on-accent); }
-  .settings-choice button:hover:not(.on) { color: var(--text); }
-  .settings-choice button.on:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-choice button:hover:not(.on) { color: var(--text); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-choice button.on:hover { background: var(--accent-hover); }
+  }
   .settings-choice button.on:active { background: var(--accent-pressed); }
   html[data-depth="pop"] .settings-choice { border-color: var(--border-2); }
   .settings-admin { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg);
     min-height: 48px; padding: var(--sp-sm) 0; border: none; background: transparent;
     color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
-  .settings-admin:hover .settings-label { color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-admin:hover .settings-label { color: var(--accent); }
+  }
   .settings-policy { display: inline-flex; align-items: center; align-self: flex-start;
     min-height: 44px; color: var(--muted); font-size: var(--fs-sm);
     line-height: var(--lh-normal); text-underline-offset: 3px; }
-  .settings-policy:hover { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-policy:hover { color: var(--text); }
+  }
   .settings-logout { align-self: flex-start; min-height: 48px; padding: var(--sp-lg) var(--sp-4xl);
     border: 1px solid var(--border-2); border-radius: var(--r-pill); background: transparent;
     color: var(--text); font-family: inherit; font-size: var(--fs-md); font-weight: var(--fw-bold); cursor: pointer; }
-  .settings-logout:hover { background: var(--card-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-logout:hover { background: var(--card-2); }
+  }
   .settings-change { min-height: 44px; padding: var(--sp-sm) var(--sp-2xl);
     border: 1px solid var(--border-2); border-radius: var(--r-pill); background: transparent;
     color: var(--text); font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; }
-  .settings-change:hover { background: var(--card-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-change:hover { background: var(--card-2); }
+  }
   /* Category privacy. Busy and offline states dim the switch rather than hide it,
      so the current choice is always readable. */
   .settings-choice.busy { opacity: .7; }
@@ -2885,11 +3012,15 @@
   .wn-foot.overflowing { border-top-color: var(--border); }
   .wn-foot .mbtn { width: 100%; }
   .wn .mbtn.primary { color: var(--on-accent); }
-  .wn .mbtn.primary:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .wn .mbtn.primary:hover { background: var(--accent-hover); }
+  }
   .wn .mbtn.primary:active { background: var(--accent-pressed); }
   .wn-all { display: block; margin: var(--sp-sm) auto 0; min-height: 44px; padding: 0 var(--sp-xl); border: none; background: none;
     color: var(--muted); font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; border-radius: var(--r-pill); }
-  .wn-all:hover { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .wn-all:hover { color: var(--text); }
+  }
   .wn-hero { position: relative; overflow: hidden; background: var(--pa); color: var(--pa-ink);
     border-radius: var(--r-xl); padding: var(--sp-4xl) var(--sp-3xl) var(--sp-3xl); min-height: 132px;
     display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-sm); }
@@ -2943,12 +3074,16 @@
   .diag-actions { display: flex; flex-direction: column; gap: var(--sp-md); margin-top: var(--sp-5xl); }
   .diag-actions .mbtn { flex: none; width: 100%; }
   #diagnosticsPage .mbtn.primary { color: var(--on-accent); }
-  #diagnosticsPage .mbtn.primary:hover { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #diagnosticsPage .mbtn.primary:hover { background: var(--accent-hover); }
+  }
   #diagnosticsPage .mbtn.primary:active { background: var(--accent-pressed); }
   #nameModal { color: var(--text); }
   #nameModal input { min-height: 48px; border-color: var(--field-edge); caret-color: var(--accent); }
   #nameModal .mbtn.primary { color: var(--on-accent); }
-  #nameModal .mbtn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    #nameModal .mbtn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  }
   #nameModal .mbtn.primary:active:not(:disabled) { background: var(--accent-pressed); }
   #nameModal :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   #youBack:focus-visible, #tab-you :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -2974,7 +3109,9 @@
   html.challenge-active .jointile .jt-sub { color: var(--muted); }
   html.challenge-active .jointile .jt-btn { min-height: 44px; color: var(--on-accent); }
   html.challenge-active #fabAdd { color: var(--on-accent); }
-  html.challenge-active :is(#fabAdd, .jt-btn, .mbtn.primary, .btn:not(.ghost)):hover:not(:disabled) { background: var(--accent-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    html.challenge-active :is(#fabAdd, .jt-btn, .mbtn.primary, .btn:not(.ghost)):hover:not(:disabled) { background: var(--accent-hover); }
+  }
   html.challenge-active :is(#fabAdd, .jt-btn, .mbtn.primary, .btn:not(.ghost)):active:not(:disabled) { background: var(--accent-pressed); }
   html.challenge-active :is(#fabAdd, .jt-btn):disabled { color: var(--muted-2); background: var(--card-2); box-shadow: none; opacity: 1; cursor: not-allowed; }
   html.challenge-active :is(#sheetBody, .modal-overlay) :is(button:where(:not(.calendar-date)), input):focus-visible,
@@ -3063,7 +3200,9 @@
   .activity-home.is-met .activity-day.is-today .activity-bead { outline-color: var(--on-accent); }
   .activity-home.is-met .activity-weekly.is-streak { background: color-mix(in srgb, var(--on-accent) 12%, transparent); color: var(--on-accent); }
   .activity-home.is-met .cal-nav { background: color-mix(in srgb, var(--on-accent) 12%, transparent); color: var(--on-accent); }
-  .activity-home.is-met .cal-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--on-accent) 24%, transparent); color: var(--on-accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .activity-home.is-met .cal-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--on-accent) 24%, transparent); color: var(--on-accent); }
+  }
   .activity-home.is-met .cal-nav:disabled { background: none; color: color-mix(in srgb, var(--on-accent) 45%, transparent); }
   .activity-home.is-met :is(.cal-nav, .activity-calendar-link):focus-visible { outline-color: var(--on-accent); }
   .activity-heading { display: flex; align-items: center;
@@ -3122,7 +3261,9 @@
     text-align: left; cursor: pointer; border-radius: var(--r-md); }
   .activity-disclosure .ic { flex: 0 0 16px; width: 16px; height: 16px; color: var(--muted); }
   .activity-disclosure .ic.is-open { transform: rotate(90deg); }
-  .activity-disclosure:hover { color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .activity-disclosure:hover { color: var(--accent); }
+  }
   .activity-disclosure-body { padding: var(--sp-sm) 0 var(--sp-4xl); }
   .activity-goal-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2xl); }
   .activity-goal-row label { font-size: var(--fs-sm); font-weight: var(--fw-sm-bold); }
@@ -3132,7 +3273,9 @@
     border: 1px solid transparent; border-radius: var(--r-md); background: var(--card-2);
     color: var(--text); font: inherit; font-size: var(--fs-lg); cursor: pointer; }
   #activityGoal > .ic { flex: 0 0 16px; width: 16px; height: 16px; transform: rotate(90deg); color: var(--muted); }
-  #activityGoal:hover { background: var(--accent-soft); }
+  @media (hover: hover) and (pointer: fine) {
+    #activityGoal:hover { background: var(--accent-soft); }
+  }
   .activity-goal-menu { display: none; position: absolute; z-index: 3; top: calc(100% + var(--sp-sm)); right: 0;
     width: 100%; max-height: var(--activity-goal-room, 318px); overflow-y: auto; overscroll-behavior: contain;
     padding: var(--sp-2xs); border: 1px solid transparent; border-radius: var(--r-md);
@@ -3595,7 +3738,7 @@
       </div>
 
       <button class="motiv" id="motivation" style="display:none" aria-label="Motivation, tap to switch between today and month">
-        <span class="motiv-tail" aria-hidden="true"></span>
+        <span class="motiv-track" aria-hidden="true"><span class="motiv-tail"></span></span>
         <span class="motiv-text" id="motivText"></span>
       </button>
 
@@ -4451,7 +4594,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.5";
+  var VERSION = "19.6";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -9060,7 +9203,7 @@
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (animate && !reduce) {
       mEl.classList.add("fading");
-      setTimeout(function () { apply(); mEl.classList.remove("fading"); }, 500);
+      setTimeout(function () { apply(); mEl.classList.remove("fading"); }, 200);
     } else {
       apply();
     }

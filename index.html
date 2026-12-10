@@ -1120,6 +1120,34 @@
   .tile.accent { background: var(--tile-accent-bg); border-color: var(--tile-accent-bd); }
   /* Lock the stats-tile height so the two-tile row and the wide join tile are pixel-identical (no jump when joining opens/closes) */
   .stats .tile { min-height: var(--tile-min-h); }
+
+  /* Round skeleton: the loaded page's silhouette (tiles, motivation line, chart,
+     leaderboard) in its own classes, so nothing that looks for real tiles or rows
+     can find it. It waits before appearing, so a round that arrives within a
+     beat swaps straight in and never flashes grey. */
+  .round-skel { animation: rsIn .24s var(--ease-out) .14s both; }
+  @keyframes rsIn { from { opacity: 0 } to { opacity: 1 } }
+  .rs-shape > :first-child { margin-top: var(--sp-4xl); }
+  .rs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-lg); }
+  .rs-tile, .rs-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card); }
+  .rs-tile { min-height: var(--tile-min-h); padding: var(--sp-2xl); display: flex; flex-direction: column; gap: var(--sp-md); }
+  .rs-shape i { display: block; background: var(--card-2); border-radius: var(--r-pill); }
+  .rs-line { height: var(--sp-md); }
+  .rs-line.rs-big { height: var(--sp-4xl); border-radius: var(--r-xs); }
+  .rs-w40 { width: 40%; } .rs-w50 { width: 50%; } .rs-w60 { width: 60%; }
+  .rs-motiv { height: calc(var(--motiv-line-h) + 2 * var(--sp-md) + 2px); margin-top: var(--sp-2xl); }
+  /* A section label's footprint: its lead-in, a cap-height bar, its gap. */
+  .rs-label { width: 28%; height: var(--sp-md); margin: calc(var(--sp-4xl) + 2px) 0 calc(var(--sp-sm) + 2px); }
+  .rs-chart { height: 214px; }
+  .rs-card:not(.rs-chart) { padding: var(--sp-sm) var(--sp-2xl); }
+  .rs-row { min-height: 64px; display: flex; align-items: center; gap: var(--sp-lg); }
+  .rs-row + .rs-row { border-top: 1px solid var(--border); }
+  .rs-row .rs-dot { width: 36px; height: 36px; flex: none; }
+
+  /* The real page fades up when it replaces the skeleton (x-show restarts this
+     each time the panel goes from hidden to shown). Opacity only, so it is also
+     the reduced-motion version. */
+  #tab-stats { animation: rsIn .2s var(--ease-out); }
   /* Join tile — replaces the two dead 0-min "You" tiles when you're not in the round */
   .jointile { grid-column: 1 / -1; min-height: 95px; background: var(--tile-accent-bg); border: 1px solid var(--tile-accent-bd); border-radius: var(--r-card); padding: var(--sp-2xl) var(--sp-3xl); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-xl); }
   .jointile .jt-tx { min-width: 0; }
@@ -2448,7 +2476,7 @@
      frames in - measured, it got exactly two pointermoves before the cancel. This
      hands the horizontal axis to JS and keeps the vertical one native, so the list
      still scrolls at full speed and the swipe survives. */
-  .sheet-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 0 var(--sheet-pad) calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
+  .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 0 var(--sheet-pad) calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
   /* Reserve the compact viewport once. An equal, scrollable top inset keeps the
      expanded starting position; the header then paints over it as content moves. */
   #sheet.timeline-stable[data-mode="stats"] > .sheet-chrome {
@@ -2503,6 +2531,7 @@
   #app.l1 #statsblockView > *:nth-child(3) { animation-delay: .19s }
   #app.l1 #statsblockView > *:nth-child(4) { animation-delay: .22s }
   #app.l1 #statsblockView > *:nth-child(n+5) { animation-delay: .24s }
+  #app.l1 #statsblockView.month-nav > * { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     #app.l1 #sheet .fab, #app.l1 #statsblockView > * { animation: none; }
   }
@@ -3675,9 +3704,22 @@
       <div class="msg msg--banner amb" role="status" aria-live="polite"></div>
 
 
-      <div class="round-status" x-show="$store.s.sheet === 'stats' && !$store.s.roundReady" x-cloak role="status">
-        <p class="sub-note" x-text="$store.s.roundLoadFailed ? 'This round couldn\u0027t be loaded. Try again.' : 'Loading this round...'"></p>
-        <button class="btn ghost" type="button" x-show="$store.s.roundLoadFailed" @click="$store.s.act.retryRound()">Try again</button>
+      <!-- Holds the page's shape while a round loads, so a month change never
+           collapses the page to one line and then pushes everything back down. -->
+      <div class="round-skel" id="roundSkel" x-show="$store.s.sheet === 'stats' && !$store.s.roundReady && !$store.s.roundLoadFailed" x-cloak role="status">
+        <p class="sr-only">Loading this round...</p>
+        <div class="rs-shape" aria-hidden="true">
+          <div class="rs-tiles"><div class="rs-tile"><i class="rs-line rs-w40"></i><i class="rs-line rs-big rs-w60"></i></div><div class="rs-tile"><i class="rs-line rs-w40"></i><i class="rs-line rs-big rs-w60"></i></div></div>
+          <i class="rs-motiv"></i>
+          <i class="rs-label"></i>
+          <div class="rs-card rs-chart"></div>
+          <i class="rs-label"></i>
+          <div class="rs-card"><div class="rs-row"><i class="rs-dot"></i><i class="rs-line rs-w50"></i></div><div class="rs-row"><i class="rs-dot"></i><i class="rs-line rs-w40"></i></div><div class="rs-row"><i class="rs-dot"></i><i class="rs-line rs-w60"></i></div></div>
+        </div>
+      </div>
+      <div class="round-status" x-show="$store.s.sheet === 'stats' && !$store.s.roundReady && $store.s.roundLoadFailed" x-cloak role="status">
+        <p class="sub-note">This round couldn't be loaded. Try again.</p>
+        <button class="btn ghost" type="button" @click="$store.s.act.retryRound()">Try again</button>
       </div>
       <p class="sub-note round-cache-note" x-show="$store.s.sheet === 'stats' && $store.s.roundReady && $store.s.roundFromCache" x-cloak role="status">Showing cached minutes. Standings may be incomplete until synced.</p>
       <section class="tab-panel" id="tab-stats" :class="{ active: $store.s.sheet !== 'you' }" x-show="$store.s.roundReady">
@@ -4594,7 +4636,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.6";
+  var VERSION = "19.7";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -7840,6 +7882,7 @@
       return;
     }
     state.sheet = "";                                // drops back to the base layer
+    var sv = document.getElementById("statsblockView"); if (sv) sv.classList.remove("month-nav");
     syncBaseInert();
     renderChallenges();
     var bw = document.getElementById("baseWrap"); if (bw) bw.scrollTop = 0;
@@ -9352,12 +9395,42 @@
   function setViewMonthKey(key) {
     if (viewableMonthKeys().indexOf(key) < 0) return false;
     if (key === monthKeyOf(state.viewMonth)) return false;
+    var dir = key > monthKeyOf(state.viewMonth) ? 1 : -1;
     state.viewTouched = true; state.landingResolved = true;
     state.viewMonth = keyToDate(key);
     if (!isCurrentMonth(state.viewMonth)) state.lbRange = "month";
     renderAll();
     writeRoute();
+    // Alpine flushes the new month's DOM in a microtask queued by renderAll; this
+    // one runs after it and still before paint, so the page never shows unmoved.
+    queueMicrotask(function () { slideMonthIn(dir); });
     return true;
+  }
+
+  // The new month's page enters from the side the wheel moved towards: later
+  // months from the right, earlier from the left. Only the incoming page moves
+  // (no ghost copy of the old one), so nothing is duplicated for readers or
+  // assistive tech. A slide interrupted by the next month restarts closer in,
+  // which keeps a fast wheel drag from stuttering.
+  var monthSlide = null;
+  function slideMonthIn(dir) {
+    if (state.sheet !== "stats" || document.hidden) return;
+    var pane = ["tab-stats", "roundSkel"].map(function (id) { return document.getElementById(id); })
+      .filter(function (el) { return el && el.offsetParent !== null; })[0];
+    if (!pane || typeof pane.animate !== "function") return;
+    // The page's staggered arrival is for opening a challenge. A month change can
+    // remount the top card (live <-> finished round) and would replay it inside
+    // the slide, leaving that card blank for half the motion. Cleared on close.
+    var sv = document.getElementById("statsblockView");
+    if (sv) sv.classList.add("month-nav");
+    var interrupted = monthSlide && monthSlide.playState === "running";
+    if (monthSlide) monthSlide.cancel();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var from = reduce
+      ? { opacity: interrupted ? .7 : .4 }
+      : { transform: "translateX(" + (dir * (interrupted ? 16 : 32)) + "px)", opacity: interrupted ? .6 : 0 };
+    var to = reduce ? { opacity: 1 } : { transform: "none", opacity: 1 };
+    monthSlide = pane.animate([from, to], { duration: reduce ? 160 : 260, easing: "cubic-bezier(.23,1,.32,1)" });
   }
 
   function changeMonth(delta) {
@@ -10873,7 +10946,12 @@
         if (own[cid] && own[cid].status === "approved") {
           var months = summary ? [monthKeyOf(new Date())] : [];
           if (detail) {
-            months.push(monthKeyOf(state.viewMonth));
+            var viewKey = monthKeyOf(state.viewMonth), viewable = viewableMonthKeys(), at = viewable.indexOf(viewKey);
+            months.push(viewKey);
+            // Neighbouring rounds load in the background so stepping one month
+            // either way lands on data that is already there.
+            if (at > 0) months.push(viewable[at - 1]);
+            if (at >= 0 && at < viewable.length - 1) months.push(viewable[at + 1]);
             // The existing five-day result landing needs the just-finished round.
             if (new Date().getDate() <= RESULT_GRACE_DAYS) {
               var previous = new Date(); previous.setDate(1); previous.setMonth(previous.getMonth() - 1);

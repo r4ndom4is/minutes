@@ -4686,7 +4686,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.9";
+  var VERSION = "20.0";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -13763,11 +13763,44 @@
     began = true;
     begin();
   }
+  // A Google sign-in that completes after boot misses the startup deadlines above,
+  // which only watch an account restored at launch. On iOS the installed app is
+  // suspended behind the sign-in sheet and can come back with a wedged data socket,
+  // so one nudge is not enough: without these steps the card stayed on "Signed in
+  // as ..." with nothing to press until the app was reopened.
+  var signInTimers = [];
+  function waitingForApp(uid) {
+    var auth = window.__AUTH;
+    if (!auth || !auth.user || auth.user.uid !== uid || state.signedIn) return false;
+    if (document.getElementById("claimBox").style.display === "block" ||
+        document.getElementById("claimResume").style.display === "block" ||
+        document.getElementById("claimBtn").getAttribute("aria-busy") === "true") return false;
+    return !document.getElementById("loginErr").textContent &&
+      !document.getElementById("authErr").textContent;
+  }
+  function watchSignIn(uid) {
+    signInTimers.forEach(clearTimeout);
+    // The reconnect restarts every listener, so it waits until a slow but healthy
+    // load would have finished; Retry is offered before then.
+    signInTimers = [
+      setTimeout(function () {
+        if (waitingForApp(uid)) setLoginConnecting(true, "Connecting to the server…");
+      }, 6000),
+      setTimeout(function () { if (waitingForApp(uid)) nudgeConnection(); }, 10000),
+      setTimeout(function () {
+        if (waitingForApp(uid) && navigator.onLine !== false) autoReloadOnce();
+      }, 20000)
+    ];
+  }
   window.addEventListener("minutes-auth", function () {
     var auth = window.__AUTH;
-    if (!storeStarted || !auth || !auth.resolved || !auth.user) return;
+    if (!storeStarted || !auth || !auth.resolved || !auth.user) {
+      signInTimers.forEach(clearTimeout); signInTimers = [];
+      return;
+    }
     if (Store.retryFailed) Store.retryFailed();
     if (!hubDataReady()) nudgeConnection();
+    if (!state.signedIn) watchSignIn(auth.user.uid);
   });
   window.addEventListener("minutes-fb-ready", tryBegin);
   if (window.__FB) { tryBegin(); }

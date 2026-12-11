@@ -905,13 +905,14 @@
      gap at the same line. Everything that used to sit under a title (Home's
      summary sentence, the watermark) moved into the scrolling content, where it
      can travel down with the pull instead of stretching the bar.
-     The bar is the same colour as the page at rest; a hairline appears only once
-     content has scrolled under it. */
+     Home's bar is the page's header colour, Mulberry, and so is the layer and the
+     scroller behind the content sheet: the status bar, a pull and a bounce all
+     show the one colour. Content slides under the bar on its own rounded sheet,
+     so the sheet's edge does the hairline's job. */
   .hub-bar { flex: none; box-sizing: border-box; width: 100%; max-width: var(--frame-w); margin: 0 auto;
     height: calc(44px + 2 * var(--sp-lg)); padding: var(--sp-lg) var(--sheet-pad);
     display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg);
-    position: relative; z-index: 3; background: var(--bg); }
-  .hub-bar.is-scrolled { box-shadow: 0 1px 0 var(--border); }
+    position: relative; z-index: 3; background: var(--accent); color: var(--on-accent); }
   .hub-bar .greet { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
   .hub-bar .greet-text { flex: 1 1 auto; min-width: 0; }
   /* The greeting is the largest type in the app. It stays on ONE line: activity.js
@@ -924,13 +925,13 @@
     padding-block: .12em; letter-spacing: var(--ls-tight); line-height: 1.15;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hub-bar h1.no-word .hello-word { display: none; }
-  /* The summary states two facts rather than labelling the page. It wraps,
-     because a long sentence will not fit one line on a narrow phone and
-     truncating a sentence is worse than running it to two lines. */
-  .hub-sub { position: relative; margin-bottom: var(--sp-3xl); }
-  /* The first section owns its lead-in; intervening notices keep the summary's gap. */
-  .base-wrap:not(:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"]), #hubStatus:not(:empty))) > .hub-sub { margin-bottom: 0; }
-  .hub-sub .sub { font-size: var(--fs-2xs); color: var(--muted); line-height: var(--lh-normal); }
+  /* Avatars use the person's own colour, which can be Mulberry too: a ring keeps
+     the initials circle visible on the bar. A photo carries its own edge. */
+  .hub-bar #headAvatar:not([data-photo]) { box-shadow: 0 0 0 2px var(--on-accent); }
+  .hub-bar .head-you:focus-visible { outline-color: var(--on-accent); }
+  .hub-bar .tab-badge { box-shadow: 0 0 0 2px var(--accent); }
+  /* The summary is the caption of the challenge list, with the list's usual gap to its first card. */
+  #tabSub { margin-bottom: var(--sp-2xl); line-height: var(--lh-normal); }
   /* ---- ICON BUTTONS ARE CIRCLES ------------------------------------------
      Every icon button in the app is a circle with a soft fill and no border.
      The design language this app follows states it outright: compose every CTA
@@ -1757,6 +1758,8 @@
     border-radius: var(--r-md); padding: var(--sp-md) var(--sp-lg); font-weight: var(--fw-sm-bold); }
   html[data-depth="pop"] .msg--boxed:not(:empty),
   html[data-depth="pop"] .msg--banner:not(:empty) { border: 2px solid var(--ink); }
+  /* On the home sheet the notice is just its line of text, with no box around it. */
+  html .hub-sheet > .msg--banner.amb:not(:empty) { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 
   .update-gate {
     position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
@@ -2109,7 +2112,7 @@
   .sub-note { color: var(--muted); font-size: var(--fs-xs); margin: calc(-1 * var(--sp-3xs)) 0 var(--sp-lg); }
   #hubStatus { margin: 0; line-height: var(--lh-normal); overflow-wrap: anywhere; }
   #hubStatus.after-activity,
-  .base-wrap:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) #hubStatus { margin-top: var(--sp-4xl); }
+  .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) #hubStatus { margin-top: var(--sp-4xl); }
   .scoped-discovery, .round-status { margin-top: var(--sp-4xl); }
   :is(.scoped-discovery, .round-status) .sub-note { margin: 0 0 var(--sp-lg); line-height: var(--lh-normal); }
   :is(.scoped-discovery, .round-status) .btn { min-height: 48px; border-radius: var(--r-pill); }
@@ -2303,7 +2306,7 @@
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--r-xl); padding: var(--sp-2xl) var(--sp-3xl); }
   .sheet-body > .nudge { margin-top: var(--sp-3xl); }
-  :is(.base-wrap, .sheet-body):has(> .amb:not(:empty)) > .nudge { margin-top: var(--sp-lg); }
+  :is(.hub-sheet, .sheet-body):has(> .amb:not(:empty)) > .nudge { margin-top: var(--sp-lg); }
   .nudge-tx { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
   .nudge-title { font-weight: var(--fw-black); font-size: var(--fs-sm); letter-spacing: var(--ls-snug); }
   .nudge-sub { color: var(--muted); font-size: var(--fs-2xs); line-height: var(--lh-relaxed); margin-top: var(--sp-2xs); }
@@ -2321,7 +2324,7 @@
   .install-strip { display: flex; align-items: center; gap: var(--sp-lg); margin: 0;
     background: var(--accent-soft); border-radius: var(--r-2xl);
     padding: var(--sp-lg) var(--sp-xs) var(--sp-lg) var(--sp-2xl); }
-  .base-wrap:has(> .amb:not(:empty)) > .install-strip { margin-top: var(--sp-lg); }
+  .hub-sheet:has(> .amb:not(:empty)) > .install-strip { margin-top: var(--sp-lg); }
   .install-strip-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .install-strip-text h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold);
     letter-spacing: var(--ls-snug); line-height: var(--lh-snug); }
@@ -2412,14 +2415,14 @@
   }
   /* The hub is full-bleed to the top edge and pays the status-bar inset as its own
      PADDING, so content starts below the island while the layer's box reaches y=0.
-     That is invisible at rest, because the layer and the body paint the same
-     var(--bg) in every theme. It stays a padding rather than a top offset so the
+     The layer is the header colour, Mulberry, so the island, the bar and the strip
+     above the content sheet are one surface. It stays a padding rather than a top offset so the
      inset can never become a dead band inside a scaled card, which is what it was
      before the layer was moved off it: ~71px of empty space above the greeting,
      invisible in a browser tab and absurd installed on an island phone. */
   .layer-base {
     position: absolute; inset: 0; z-index: 1; padding-top: var(--sat);
-    display: flex; flex-direction: column; background: var(--bg);
+    display: flex; flex-direction: column; background: var(--accent);
     /* Scaled back and dimmed WHILE a page is open, so the push reads as a stack
        rather than a slab sliding over a photograph. This is not the old sheet
        push-back: nothing is offset, nothing is measured, and at rest the hub is
@@ -2453,8 +2456,18 @@
   /* The layer itself sits below the inset, so the wrap must NOT charge for it a
      second time. Login still uses the plain .wrap, and it is full-screen, so the
      inset stays in the shared rule and is cancelled here. */
-  .base-wrap { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: var(--sp-sm);
-    padding-bottom: calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
+  .base-wrap { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; padding: var(--sp-lg) 0 0;
+    /* Header colour above the sheet, page colour below it: iOS's top bounce shows
+       Mulberry and the bottom bounce shows --bg. Not `local`, so it stays put while
+       the sheet scrolls over it. */
+    background: linear-gradient(transparent 50%, var(--bg) 50%); }
+  /* The content sheet. It fills a short page, so the header colour never shows
+     under the last card. Isolated so the met band can paint behind its content
+     but above its background. */
+  .hub-sheet { flex: 1 0 auto; position: relative; isolation: isolate; box-sizing: border-box;
+    background: var(--bg); border-radius: 28px 28px 0 0;
+    padding: var(--sp-2xl) var(--sheet-pad) calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
   /* The pop shadow sits in the right margin, so a classic scrollbar gutter would
      slice through it. Scrolling stays, the bar is just not painted. */
   .base-wrap, .sheet-body { scrollbar-width: none; }
@@ -3241,32 +3254,24 @@
     font-family: inherit; cursor: pointer; }
   .activity-foot .activity-calendar-link:disabled { cursor: default; color: var(--muted); }
   .activity-foot .activity-calendar-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-xs); }
-  /* Goal met on the week on screen: the top of home turns Mulberry. The band is painted
-     behind the greeting and activity, and the scrolling wrap clips it at the top. */
-  .base-wrap:has(.activity-home.is-met) { isolation: isolate; overflow-x: hidden; }
+  /* Goal met on the week on screen: the band grows down from the Mulberry header to
+     hold the week, and its bottom corners curve up into the sheet. It paints behind
+     the notices and the week but above the sheet's own background (the sheet is
+     isolated), and runs up past the sheet's rounded top into the header colour. */
+  .hub-sheet:has(> .tab-panel > .activity-home.is-met) { padding-top: 0; }
+  .activity-home.is-met { padding-bottom: calc(var(--sp-xl) + var(--sp-sm)); }
   .activity-home.is-met::before { content: ""; position: absolute; z-index: -2; top: -2000px; bottom: 0;
-    left: calc(-1 * var(--sheet-pad)); right: calc(-1 * var(--sheet-pad)); background: var(--accent); pointer-events: none; }
-  html[data-depth="pop"] .activity-home.is-met::before { border-bottom: 2px solid var(--ink); }
-  /* The layer pays the status-bar inset as its own padding, outside the scroller that
-     clips the band, so on an island phone the band stopped short under a --bg strip.
-     While the band is under that inset the layer paints it Mulberry too, the way the
-     challenge header carries its colour to the top. navigation.js clears the class the
-     moment the band's bottom scrolls past the inset, so the seam is never visible. */
-  /* The Mulberry runs a few pixels under the opaque toolbar, so a rounded --sat
-     can never leave a hairline of --bg between the inset and the bar. */
-  .layer-base.is-met-top { background: linear-gradient(var(--accent) 0 calc(var(--sat) + 4px), var(--bg) 0); }
-  /* The toolbar sits outside the scroller, so it takes the band's colour from the
-     same class: Mulberry while the band is under it, page colour once it has gone. */
-  .layer-base.is-met-top > .hub-bar { background: var(--accent); box-shadow: none; }
+    left: calc(-1 * var(--sheet-pad)); right: calc(-1 * var(--sheet-pad)); background: var(--accent);
+    border-radius: 0 0 28px 28px; pointer-events: none; }
+  /* A notice above the week stays on the sheet, so the band starts under it as its own rounded block. */
+  .hub-sheet:has(> .tab-panel > .activity-home.is-met):has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) { padding-top: var(--sp-2xl); }
+  .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) > .tab-panel > .activity-home.is-met { margin-top: var(--sp-2xl); }
+  .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) > .tab-panel > .activity-home.is-met::before { top: 0; border-radius: 28px; }
+  /* The streak count keeps its place at the top right of the Mulberry, bleeding off the edge. */
+  .base-wrap:has(.activity-home.is-met) { overflow-x: hidden; }
   .activity-wm { position: absolute; z-index: -1; top: var(--sp-xl); right: calc(-1 * (var(--sheet-pad) + var(--sp-md)));
     font-size: 180px; font-weight: var(--fw-black); letter-spacing: var(--ls-numeral); line-height: var(--lh-none);
     color: var(--on-accent); opacity: .14; pointer-events: none; user-select: none; }
-  .layer-base.is-met-top > .hub-bar h1 { color: var(--on-accent); }
-  .base-wrap:has(.activity-home.is-met) > .hub-sub .sub { color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
-  /* Avatars use the person's own colour, which can be Mulberry too: a ring keeps the circle visible. */
-  .layer-base.is-met-top > .hub-bar #headAvatar { box-shadow: 0 0 0 2px var(--on-accent); }
-  .layer-base.is-met-top > .hub-bar .head-you:focus-visible { outline-color: var(--on-accent); }
-  .layer-base.is-met-top > .hub-bar .tab-badge { box-shadow: 0 0 0 2px var(--accent); }
   .activity-home.is-met :is(.activity-overview, .activity-calendar-link, .activity-day.is-today) { color: var(--on-accent); }
   .activity-home.is-met :is(.slabel, .activity-progress small, .activity-day, .activity-note, .activity-goal-error, .activity-weekly:not(.is-streak)) {
     color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
@@ -3529,11 +3534,11 @@
         </div>
       </div>
     </header>
+    <!-- The scroller is the page's colour (Mulberry on home) and the content sits
+         on a sheet inside it, so a pull or bounce at the top only ever shows the
+         header colour. -->
     <div class="wrap base-wrap" id="baseWrap">
-    <div class="hub-sub">
-      <span class="activity-wm" aria-hidden="true" x-show="$store.s.hubActivity.show && $store.s.hubActivity.met" x-text="$store.s.hubActivity.wm"></span>
-      <div class="sub" id="tabSub" x-text="$store.s.hello.sub"></div>
-    </div>
+    <div class="hub-sheet" id="hubSheet">
 
     <div class="msg msg--banner amb" role="status" aria-live="polite"></div>
 
@@ -3551,6 +3556,7 @@
 
     <section class="tab-panel active" id="tab-challenges" :aria-busy="$store.s.hubReady ? 'false' : 'true'">
       <section class="activity-home" x-show="$store.s.hubActivity.show" aria-labelledby="activityHomeTitle" :class="{ 'is-met': $store.s.hubActivity.show && $store.s.hubActivity.met }">
+        <span class="activity-wm" aria-hidden="true" x-show="$store.s.hubActivity.met" x-text="$store.s.hubActivity.wm"></span>
         <h2 class="slabel" id="activityHomeTitle">Your activity</h2>
         <div class="activity-overview" role="group" :aria-label="$store.s.hubActivity.page === 'last' ? 'Last week' : 'This week'">
           <span class="activity-heading">
@@ -3598,6 +3604,11 @@
         <div class="sect">
           <div class="slabel" x-text="sec.label"></div>
           <template x-if="sec.note"><div class="sub-note" x-text="sec.note"></div></template>
+          <!-- The hub summary reads as this list's caption rather than a line
+               under the greeting, which now sits on the coloured header. -->
+          <template x-if="sec.id === 'mine' && sec.rows.length && $store.s.hello.sub">
+            <div class="sub-note" id="tabSub" x-text="$store.s.hello.sub"></div>
+          </template>
           <!-- No .card wrapper here any more. A challenge is now a coloured card
                in its own right, so a surrounding card frame would be a card inside
                a card. The list keeps its own element because the id is a test and
@@ -3665,6 +3676,7 @@
     </section>
 
       <div class="ver-tag"></div>
+    </div>
     </div>
     <!-- Deliberately a sibling of #baseWrap, not a child. .base-wrap is the
          scroller AND carries will-change: transform, so a button inside it would
@@ -4686,7 +4698,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "20.0";
+  var VERSION = "20.1";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6669,8 +6681,8 @@
         : settings || challenge ? document.getElementById("sheet") : document.documentElement;
       if (!meta) return;
       var colours = getComputedStyle(surface);
-      var metTop = hub && surface.classList.contains("is-met-top");
-      var accentTop = surface === login ? login.classList.contains("login-welcome") : metTop;
+      // Home's header is Mulberry all the way up to the island.
+      var accentTop = surface === login ? login.classList.contains("login-welcome") : hub;
       // An open challenge's header is its pastel, so the status bar should be too.
       var pastel = challenge && surface.dataset.mode === "stats"
         ? (colours.getPropertyValue("--pa").trim() || colours.getPropertyValue("--card").trim()) : "";
@@ -6678,7 +6690,7 @@
       meta.setAttribute("content", top);
       var key = !state.signedIn ? "login" : backoffice ? "backoffice" : hub ? "hub" : settings ? "you" : challenge ? "stats" : "";
       if (key !== pageSurface) { pageSurface = key; pageMovedAt = performance.now(); }
-      paintPageTop(pastel || metTop ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW);
+      paintPageTop(pastel || hub ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW);
     }
     // iOS ignores theme-color. With Reduce Transparency on, or under the island's
     // glass, it fills the status-bar area from the page background, so html/body
@@ -7888,27 +7900,9 @@
     LoginWelcome.updateThemeColor();
   }
 
-  // Goal-met home (activity.css): the status-bar inset is Mulberry only while the
-  // band is under it, and theme-color follows so Android's status bar matches.
+  // The home header, island and scroller are all Mulberry (challenges.css), so
+  // nothing on home needs to track what has scrolled under the status bar.
   (function () {
-    var base = document.getElementById("layerBase"), wrap = document.getElementById("baseWrap");
-    var queued = false;
-    function sync() {
-      queued = false;
-      var home = wrap.querySelector(".activity-home.is-met");
-      var on = !!home && home.getBoundingClientRect().bottom > wrap.getBoundingClientRect().top;
-      if (base.classList.contains("is-met-top") === on) return;
-      base.classList.toggle("is-met-top", on);
-      LoginWelcome.updateThemeColor();
-    }
-    function queue() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
-    var bar = document.getElementById("hubBar");
-    // The toolbar is page-coloured at rest; a hairline marks content scrolled under it.
-    function hairline() { bar.classList.toggle("is-scrolled", wrap.scrollTop > 0); }
-    wrap.addEventListener("scroll", hairline, { passive: true });
-    wrap.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    new MutationObserver(queue).observe(wrap, { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
     var bo = document.getElementById("backofficeView"), boBar = bo && bo.querySelector(".bo-topbar");
     if (boBar) bo.addEventListener("scroll", function () { boBar.classList.toggle("is-scrolled", bo.scrollTop > 0); }, { passive: true });
     // The status-bar colour follows the open challenge's pastel and the back
@@ -13985,7 +13979,6 @@ ${r?'Expression: "'+r+`"
     // each surface's own colour fill the gap. It also never touches the sheet's
     // transform, which belongs to the sheet's open and close motion.
     var baseWrap = document.getElementById("baseWrap");
-    var layerBase = document.getElementById("layerBase");
     var sheetEl = document.getElementById("sheet");
     var boEl = document.getElementById("backofficeView");
     // Per gesture: the element whose padding grows, its resting padding, the top
@@ -14025,9 +14018,9 @@ ${r?'Expression: "'+r+`"
       anchorTop = anchor ? anchor.getBoundingClientRect().bottom : padEl.getBoundingClientRect().top;
       basePad = parseFloat(getComputedStyle(padEl).paddingTop) || 0;
       gap0 = Math.max(0, firstContentTop(padEl) - anchorTop);
-      // On a goal-met week the hub's top is the Mulberry band, so the mark takes
-      // the band's ink instead of disappearing into it.
-      ptr.classList.toggle("on-band", padEl === baseWrap && !!layerBase && layerBase.classList.contains("is-met-top"));
+      // The hub's scroller is Mulberry above its content sheet, so the mark
+      // takes the on-accent ink instead of disappearing into it.
+      ptr.classList.toggle("on-band", padEl === baseWrap);
       ptr.style.top = anchorTop + "px";
     }
     var startY = 0, pulling = false, refreshing = false, dist = 0;

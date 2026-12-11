@@ -2457,17 +2457,21 @@
      second time. Login still uses the plain .wrap, and it is full-screen, so the
      inset stays in the shared rule and is cancelled here. */
   .base-wrap { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    display: flex; flex-direction: column; padding: var(--sp-lg) 0 0;
-    /* Header colour above the sheet, page colour below it: iOS's top bounce shows
-       Mulberry and the bottom bounce shows --bg. Not `local`, so it stays put while
-       the sheet scrolls over it. */
-    background: linear-gradient(transparent 50%, var(--bg) 50%); }
+    display: flex; flex-direction: column; padding: 0; background: var(--bg); }
+  /* The header owns a short Mulberry lip and the rounded corners under it. They are
+     fixed with the header, and the sheet scrolls behind them. */
+  .layer-base > .hub-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%;
+    height: calc(var(--sp-lg) + 28px); pointer-events: none;
+    background:
+      linear-gradient(var(--accent), var(--accent)) top / 100% var(--sp-lg) no-repeat,
+      radial-gradient(circle at 100% 100%, transparent 27.5px, var(--accent) 28px) left bottom / 28px 28px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 27.5px, var(--accent) 28px) right bottom / 28px 28px no-repeat; }
   /* The content sheet. It fills a short page, so the header colour never shows
      under the last card. Isolated so the met band can paint behind its content
-     but above its background. */
+     but above its background. Its top padding clears the header's lip. */
   .hub-sheet { flex: 1 0 auto; position: relative; isolation: isolate; box-sizing: border-box;
-    background: var(--bg); border-radius: 28px 28px 0 0;
-    padding: var(--sp-2xl) var(--sheet-pad) calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
+    background: var(--bg);
+    padding: calc(var(--sp-lg) + var(--sp-2xl)) var(--sheet-pad) calc(var(--sp-2xl) + var(--fab-size) + var(--sp-5xl)); }
   /* The pop shadow sits in the right margin, so a classic scrollbar gutter would
      slice through it. Scrolling stays, the bar is just not painted. */
   .base-wrap, .sheet-body { scrollbar-width: none; }
@@ -3255,24 +3259,19 @@
   .activity-foot .activity-calendar-link:disabled { cursor: default; color: var(--muted); }
   .activity-foot .activity-calendar-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-xs); }
   /* Goal met on the week on screen: the band grows down from the Mulberry header to
-     hold the week. It paints behind the notices and the week but above the sheet's
-     own background (the sheet is isolated), and runs up past the sheet's rounded top
-     into the header colour. Its bottom edge is straight: it scrolls up under the
-     header's rounded corners, which never move. */
-  .hub-sheet:has(> .tab-panel > .activity-home.is-met) { padding-top: 0; }
+     hold the week, and its bottom corners curve up into the sheet. It paints behind
+     the notices and the week but above the sheet's own background (the sheet is
+     isolated), and runs up under the header's fixed lip and corners, so it scrolls
+     away behind them. */
+  .hub-sheet:has(> .tab-panel > .activity-home.is-met) { padding-top: var(--sp-lg); }
   .activity-home.is-met { padding-bottom: calc(var(--sp-xl) + var(--sp-sm)); }
   .activity-home.is-met::before { content: ""; position: absolute; z-index: -2; top: -2000px; bottom: 0;
     left: calc(-1 * var(--sheet-pad)); right: calc(-1 * var(--sheet-pad)); background: var(--accent);
-    pointer-events: none; }
-  /* The rounded corners belong to the header, under its bottom edge. At rest they sit
-     on the band and are invisible; once the week scrolls up, the cards pass beneath. */
-  .layer-base:has(.activity-home.is-met) > .hub-bar::after { content: ""; position: absolute; top: 100%; left: 0; right: 0;
-    height: 28px; background: var(--accent); border-radius: 0 0 28px 28px; pointer-events: none; }
+    border-radius: 0 0 28px 28px; pointer-events: none; }
   /* A notice above the week stays on the sheet, so the band starts under it as its own rounded block. */
-  .hub-sheet:has(> .tab-panel > .activity-home.is-met):has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) { padding-top: var(--sp-2xl); }
+  .hub-sheet:has(> .tab-panel > .activity-home.is-met):has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) { padding-top: calc(var(--sp-lg) + var(--sp-2xl)); }
   .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) > .tab-panel > .activity-home.is-met { margin-top: var(--sp-2xl); }
-  .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) > .tab-panel > .activity-home.is-met::before { top: 0; bottom: 0; border-radius: 28px; }
-  .layer-base:has(.hub-sheet > :is(.amb:not(:empty), .nudge, .install-strip:not([style*="none"]))) > .hub-bar::after { content: none; }
+  .hub-sheet:has(> .amb:not(:empty), > .nudge, > .install-strip:not([style*="none"])) > .tab-panel > .activity-home.is-met::before { top: 0; border-radius: 28px; }
   /* The streak count keeps its place at the top right of the Mulberry, bleeding off the edge. */
   .base-wrap:has(.activity-home.is-met) { overflow-x: hidden; }
   .activity-wm { position: absolute; z-index: -1; top: var(--sp-xl); right: calc(-1 * (var(--sheet-pad) + var(--sp-md)));
@@ -4704,7 +4703,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "20.2";
+  var VERSION = "20.3";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no

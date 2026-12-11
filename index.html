@@ -1284,7 +1284,8 @@
   /* Entries */
   .entry { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-lg) 0; border-bottom: 1px solid var(--border); }
   .entry > .meta { flex: 1 1 auto; min-width: 0; }
-  .entry:last-child { border-bottom: none; }
+  /* Alpine leaves the category template after the date rows, so :last-child misses the last row. */
+  .entry:not(:has(~ .entry)) { border-bottom: none; }
   .entry .meta { display: flex; flex-direction: row; align-items: center; gap: var(--sp-sm); min-width: 0; }
   .entry .who { font-weight: var(--fw-sm-bold); font-size: var(--fs-md); flex: 0 0 auto; white-space: nowrap; }
   .entry .det { font-size: var(--fs-2xs); color: var(--muted); }
@@ -2394,6 +2395,18 @@
      ====================================================================== */
   /* Clip the outgoing page without creating a programmatically scrollable stage. */
   #app { position: fixed; inset: 0; padding-bottom: 0; overflow: clip; }
+  /* On a phone the app owns the frame colour around the scaled-down hub, so the page
+     background is free to carry the status-bar colour (welcome.js) the moment a page
+     opens or closes. It cross-fades on the push timing, held while the tapped card
+     travels, so the island and the page arrive together. */
+  @media (max-width: 639px) {
+    #app { background: var(--welcome-bg); }
+    html.page-top-fade, html.page-top-fade body { transition: background-color var(--l1-ms) var(--l1-ease); }
+    html.page-top-fade.l1-hold, html.page-top-fade.l1-hold body { transition-delay: var(--l1-hold); }
+  }
+  @media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+    html.page-top-fade, html.page-top-fade body { transition: none; }
+  }
   @media (min-width: 640px) {
     #app { left: 50%; right: auto; transform: translateX(-50%); width: var(--frame-w); max-width: 100%; margin: 0; min-height: 0; }
   }
@@ -2764,7 +2777,7 @@
 
   html[data-depth="pop"] .lb-person + .lb-person,
   html[data-depth="pop"] .mgroup + .mgroup { border-top: 2px solid var(--ink); }
-  html[data-depth="pop"] .entry:not(:last-child) { border-bottom: 2px solid var(--ink); }
+  html[data-depth="pop"] .entry:has(~ .entry) { border-bottom: 2px solid var(--ink); }
   html[data-depth="pop"] .modal.manage-modal .modal-actions { border-top: 2px solid var(--ink); }
 
   /* Soft strength 2 is the default; 4 is the full authored ramp.
@@ -4673,7 +4686,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "19.8";
+  var VERSION = "19.9";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6663,44 +6676,32 @@
         ? (colours.getPropertyValue("--pa").trim() || colours.getPropertyValue("--card").trim()) : "";
       var top = pastel || colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim();
       meta.setAttribute("content", top);
-      paintPageTop(pastel || metTop ? top : "");
+      var key = !state.signedIn ? "login" : backoffice ? "backoffice" : hub ? "hub" : settings ? "you" : challenge ? "stats" : "";
+      if (key !== pageSurface) { pageSurface = key; pageMovedAt = performance.now(); }
+      paintPageTop(pastel || metTop ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW);
     }
     // iOS ignores theme-color. With Reduce Transparency on, or under the island's
     // glass, it fills the status-bar area from the page background, so html/body
-    // carry the top colour too. That background is also what frames the scaled-down
-    // home while a page opens, closes or is swiped back, so it is cleared at once
-    // and only repainted once that motion has settled. Phones only: on wider
-    // screens html is the visible backdrop around the app frame.
+    // carry the top colour too. It is painted the moment the page changes and
+    // cross-fades on the push timing (challenges.css), so the island arrives with
+    // the page instead of after it. #app is opaque on phones, so this colour never
+    // frames the scaled-down home. A colour change on the same page, such as the
+    // Mulberry band scrolling away, follows the toolbar instantly. Phones only: on
+    // wider screens html is the visible backdrop around the app frame.
     var pagePhone = matchMedia("(max-width: 639px)");
-    var pageTopToken = 0;
+    var pageSurface = "", pageMovedAt = -Infinity, PAGE_FADE_WINDOW = 1000;
     function setPageBackground(colour) {
       document.documentElement.style.backgroundColor = colour;
       document.body.style.backgroundColor = colour;
     }
-    function paintPageTop(colour) {
-      var token = ++pageTopToken;
-      var sheet = document.getElementById("sheet");
-      if (!colour || !pagePhone.matches || (sheet && sheet.classList.contains("dragging"))) {
-        setPageBackground("");
-        return;
-      }
-      if (document.documentElement.dataset.pageTop === colour && document.documentElement.style.backgroundColor) return;
-      setPageBackground("");
-      delete document.documentElement.dataset.pageTop;
-      var app = document.getElementById("app"), base = document.getElementById("layerBase");
-      requestAnimationFrame(function () {
-        if (token !== pageTopToken) return;
-        var moving = document.getAnimations().filter(function (animation) {
-          var target = animation.effect && animation.effect.target;
-          return (target === app || target === base || target === sheet) && animation.playState !== "finished";
-        });
-        Promise.all(moving.map(function (animation) { return animation.finished.catch(function () {}); })).then(function () {
-          if (token !== pageTopToken) return;
-          if (moving.length) { updateThemeColor(); return; }
-          setPageBackground(colour);
-          document.documentElement.dataset.pageTop = colour;
-        });
-      });
+    function paintPageTop(colour, fade) {
+      var root = document.documentElement;
+      if (!pagePhone.matches) colour = "";
+      if ((root.dataset.pageTop || "") === colour) return;
+      root.classList.toggle("page-top-fade", !!fade);
+      setPageBackground(colour);
+      if (colour) root.dataset.pageTop = colour;
+      else delete root.dataset.pageTop;
     }
     if (pagePhone.addEventListener) pagePhone.addEventListener("change", function () { updateThemeColor(); });
     function endLaunch() {

@@ -2505,6 +2505,9 @@
      the top. Its own transition is left intact, so dropping the class lets it
      animate in normally instead of snapping. */
   html.l1-hold .sheet { transform: translateX(100%) !important; }
+  /* iOS's own swipe-back has already animated the page away, so the close that
+     follows it lands at once instead of playing a second time. */
+  html.l1-snap .sheet, html.l1-snap .layer-base, html.l1-snap #app::after { transition: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .sheet, #app.l1 .sheet { transition: none; }
     .layer-base { transition: none; }
@@ -4703,7 +4706,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "20.4";
+  var VERSION = "20.5";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6695,7 +6698,8 @@
       meta.setAttribute("content", top);
       var key = !state.signedIn ? "login" : backoffice ? "backoffice" : hub ? "hub" : settings ? "you" : challenge ? "stats" : "";
       if (key !== pageSurface) { pageSurface = key; pageMovedAt = performance.now(); }
-      paintPageTop(pastel || hub ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW);
+      paintPageTop(pastel || hub ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW
+        && !document.documentElement.classList.contains("l1-snap"));
     }
     // iOS ignores theme-color. With Reduce Transparency on, or under the island's
     // glass, it fills the status-bar area from the page background, so html/body
@@ -8095,6 +8099,9 @@
     sheet.addEventListener("pointerdown", function (e) {
       swallow = false;
       if (pid !== null || e.button > 0 || !sheetOpen()) return;
+      // The installed iOS app hands this edge to the system swipe-back, which
+      // moves the status bar with the page (initBackButton in appearance.js).
+      if (window.navigator.standalone === true) return;
       // Measured against the page's own box, not the viewport: above 640px #app is
       // a centred frame, so the page's left edge is not x=0 on the screen.
       if (e.clientX - sheet.getBoundingClientRect().left > EDGE) return;
@@ -12716,12 +12723,14 @@
     ];
     var els = layers.map(function (o) { return document.getElementById(o[0]); }).filter(Boolean);
     if (!els.length || !("pushState" in history)) return;
-    // The installed iOS app has no back button, so the sentinel's only effect
-    // there is to arm the system's edge swipe-back. That gesture then runs on
-    // top of the sheet's own edge swipe and reveals the scaled, dimmed hub
-    // behind the sheet as a dark stripe. With no history to return to, iOS
-    // leaves the edge to the sheet alone. Safari tabs and Android keep it.
-    var noSentinel = window.navigator.standalone === true;
+    // The installed iOS app has no back button, but its system edge swipe-back
+    // slides the whole screen, status bar included, which no page element can
+    // do. So there the challenge page alone owns one history step, the page's
+    // own edge drag stands down (navigation.js), and when iOS finishes its swipe
+    // everything closes without a second animation. Dialogs add no step: a
+    // re-push while the page is open would re-snapshot the page, not the hub,
+    // as what the swipe reveals. Safari tabs and Android keep one step per layer.
+    var systemBack = window.navigator.standalone === true;
     var guard = false, suppress = false;
 
     function isOpen(o) {
@@ -12734,9 +12743,16 @@
         if (isOpen(layers[i])) { layers[i][2](); return; }
       }
     }
+    function closeAllAtOnce() {
+      var root = document.documentElement;
+      root.classList.add("l1-snap");
+      for (var n = 0; n < layers.length && anyOpen(); n++) closeTop();
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { root.classList.remove("l1-snap"); });
+      });
+    }
     function sync() {
-      if (noSentinel) return;
-      var open = anyOpen();
+      var open = systemBack ? state.signedIn && isOpen(layers[layers.length - 1]) : anyOpen();
       if (open && !guard) { guard = true; history.pushState({ mOverlay: 1 }, ""); }
       else if (!open && guard && !suppress) { suppress = true; history.back(); }
     }
@@ -12761,6 +12777,7 @@
       // then does the router look at the URL -- one listener, one owner per
       // event, so a back press can never peel a dialog and re-route in the same
       // breath.
+      if (systemBack && anyOpen()) { closeAllAtOnce(); return; }
       if (anyOpen()) { closeTop(); return; } // removes a state class -> sync() re-arms if more remain
       if (state.signedIn) routePopstate(); else clearRoute();
     });

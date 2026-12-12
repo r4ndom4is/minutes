@@ -2399,16 +2399,11 @@
   /* Clip the outgoing page without creating a programmatically scrollable stage. */
   #app { position: fixed; inset: 0; padding-bottom: 0; overflow: clip; }
   /* On a phone the app owns the frame colour around the scaled-down hub, so the page
-     background is free to carry the status-bar colour (welcome.js) the moment a page
-     opens or closes. It cross-fades on the push timing, held while the tapped card
-     travels, so the island and the page arrive together. */
+     background is free to carry the status-bar colour (welcome.js). It changes as
+     a page lands, not as it starts to move; welcome.js steps that fade itself
+     because iOS skips a CSS transition in the status bar. */
   @media (max-width: 639px) {
     #app { background: var(--welcome-bg); }
-    html.page-top-fade, html.page-top-fade body { transition: background-color var(--l1-ms) var(--l1-ease); }
-    html.page-top-fade.l1-hold, html.page-top-fade.l1-hold body { transition-delay: var(--l1-hold); }
-  }
-  @media (max-width: 639px) and (prefers-reduced-motion: reduce) {
-    html.page-top-fade, html.page-top-fade body { transition: none; }
   }
   @media (min-width: 640px) {
     #app { left: 50%; right: auto; transform: translateX(-50%); width: var(--frame-w); max-width: 100%; margin: 0; min-height: 0; }
@@ -4706,7 +4701,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "20.5";
+  var VERSION = "20.6";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6697,32 +6692,83 @@
       var top = pastel || colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim();
       meta.setAttribute("content", top);
       var key = !state.signedIn ? "login" : backoffice ? "backoffice" : hub ? "hub" : settings ? "you" : challenge ? "stats" : "";
-      if (key !== pageSurface) { pageSurface = key; pageMovedAt = performance.now(); }
-      paintPageTop(pastel || hub ? top : "", performance.now() - pageMovedAt < PAGE_FADE_WINDOW
-        && !document.documentElement.classList.contains("l1-snap"));
+      var root = document.documentElement;
+      if (key !== pageSurface) {
+        pageSurface = key;
+        // The page lands after the push, plus the card-travel hold when a card was tapped.
+        pageLandsAt = root.classList.contains("l1-snap") ? 0
+          : performance.now() + cssMs("--l1-ms") + (root.classList.contains("l1-hold") ? cssMs("--l1-hold") : 0);
+      }
+      paintPageTop(pastel || hub ? top : "", Math.max(0, pageLandsAt - performance.now()));
     }
     // iOS ignores theme-color. With Reduce Transparency on, or under the island's
     // glass, it fills the status-bar area from the page background, so html/body
-    // carry the top colour too. It is painted the moment the page changes and
-    // cross-fades on the push timing (challenges.css), so the island arrives with
-    // the page instead of after it. #app is opaque on phones, so this colour never
-    // frames the scaled-down home. A colour change on the same page, such as the
-    // Mulberry band scrolling away, follows the toolbar instantly. Phones only: on
-    // wider screens html is the visible backdrop around the app frame.
+    // carry the top colour too. On a page change the strip keeps the old page's
+    // colour while the page slides, then fades to the new one as the page lands,
+    // so it never shows the arriving colour above the leaving page. iOS skips a
+    // CSS background transition there, so the fade is stepped every frame. The
+    // iOS back swipe (l1-snap), reduced motion and colour changes on the same page
+    // switch instantly. #app is opaque on phones, so this colour never frames the
+    // scaled-down home. Phones only: on wider screens html is the visible backdrop
+    // around the app frame. dataset.pageTop is the colour being settled on.
     var pagePhone = matchMedia("(max-width: 639px)");
-    var pageSurface = "", pageMovedAt = -Infinity, PAGE_FADE_WINDOW = 1000;
+    var pageCalm = matchMedia("(prefers-reduced-motion: reduce)");
+    var pageSurface = "", pageLandsAt = 0, pageTopTimer = 0, pageTopFrame = 0, pageTopToken = 0, PAGE_TOP_FADE_MS = 240;
+    function cssMs(name) {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      var n = parseFloat(v) || 0;
+      return /ms$/.test(v) ? n : n * 1000;
+    }
     function setPageBackground(colour) {
       document.documentElement.style.backgroundColor = colour;
       document.body.style.backgroundColor = colour;
     }
-    function paintPageTop(colour, fade) {
+    function rgbOf(colour) {
+      var m = /^rgba?\(([^)]+)\)$/.exec(colour);
+      var parts = m ? m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat) : [];
+      if (parts.length < 3 || parts.some(isNaN)) return null;
+      return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
+    }
+    function fadePageTop(colour) {
+      var root = document.documentElement;
+      var from = rgbOf(getComputedStyle(root).backgroundColor);
+      setPageBackground(colour);
+      var to = rgbOf(getComputedStyle(root).backgroundColor);
+      if (!from || !to || pageCalm.matches) return;
+      var start = performance.now();
+      (function step(now) {
+        var t = Math.min(1, (now - start) / PAGE_TOP_FADE_MS);
+        if (t >= 1) { pageTopFrame = 0; setPageBackground(colour); return; }
+        var e = 1 - Math.pow(1 - t, 3);
+        var mix = from.map(function (v, i) { return v + (to[i] - v) * e; });
+        setPageBackground("rgba(" + mix.slice(0, 3).map(Math.round).join(",") + "," + mix[3].toFixed(3) + ")");
+        pageTopFrame = requestAnimationFrame(step);
+      })(start);
+    }
+    function paintPageTop(colour, landsIn) {
       var root = document.documentElement;
       if (!pagePhone.matches) colour = "";
       if ((root.dataset.pageTop || "") === colour) return;
-      root.classList.toggle("page-top-fade", !!fade);
-      setPageBackground(colour);
+      clearTimeout(pageTopTimer);
+      cancelAnimationFrame(pageTopFrame);
+      pageTopToken++;
+      pageTopTimer = pageTopFrame = 0;
       if (colour) root.dataset.pageTop = colour;
       else delete root.dataset.pageTop;
+      if (!landsIn || pageCalm.matches) return setPageBackground(colour);
+      var token = ++pageTopToken;
+      pageTopTimer = setTimeout(function () {
+        pageTopTimer = 0;
+        // The push can start a few frames late, so also wait for it to finish.
+        var pushes = ["layerBase", "sheet"].reduce(function (list, id) {
+          var node = document.getElementById(id);
+          return list.concat(node && node.getAnimations ? node.getAnimations().filter(function (animation) {
+            return animation.transitionProperty === "transform" && animation.playState === "running";
+          }) : []);
+        }, []);
+        Promise.all(pushes.map(function (animation) { return animation.finished.catch(function () {}); }))
+          .then(function () { if (token === pageTopToken) fadePageTop(colour); });
+      }, landsIn);
     }
     if (pagePhone.addEventListener) pagePhone.addEventListener("change", function () { updateThemeColor(); });
     function endLaunch() {

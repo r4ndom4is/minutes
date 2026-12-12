@@ -4701,7 +4701,7 @@
   var SESSION_KEY = "minutes_session_v3";
   var ACTIVECID_KEY = "minutes_active_cid";
   var CHALL_CACHE_KEY = "minutes_chall_v1";
-  var VERSION = "20.6";
+  var VERSION = "20.7";
   var TAG_MAX = 32;
   // Local preview mode: when served from localhost, use an in-memory demo backend
   // (DemoStore) instead of Firebase, so the app runs and is fully clickable with no
@@ -6692,23 +6692,26 @@
       var top = pastel || colours.getPropertyValue(accentTop ? "--accent" : "--bg").trim();
       meta.setAttribute("content", top);
       var key = !state.signedIn ? "login" : backoffice ? "backoffice" : hub ? "hub" : settings ? "you" : challenge ? "stats" : "";
-      var root = document.documentElement;
+      var root = document.documentElement, fadeNow = false;
       if (key !== pageSurface) {
+        // Going back home fades at once, alongside the push. An opening page lands
+        // after the push, plus the card-travel hold when a card was tapped.
+        fadeNow = key === "hub" && (pageSurface === "stats" || pageSurface === "you") && !root.classList.contains("l1-snap");
         pageSurface = key;
-        // The page lands after the push, plus the card-travel hold when a card was tapped.
-        pageLandsAt = root.classList.contains("l1-snap") ? 0
+        pageLandsAt = key === "hub" || root.classList.contains("l1-snap") ? 0
           : performance.now() + cssMs("--l1-ms") + (root.classList.contains("l1-hold") ? cssMs("--l1-hold") : 0);
       }
-      paintPageTop(pastel || hub ? top : "", Math.max(0, pageLandsAt - performance.now()));
+      paintPageTop(pastel || hub ? top : "", Math.max(0, pageLandsAt - performance.now()), fadeNow);
     }
     // iOS ignores theme-color. With Reduce Transparency on, or under the island's
     // glass, it fills the status-bar area from the page background, so html/body
-    // carry the top colour too. On a page change the strip keeps the old page's
+    // carry the top colour too. When a page opens, the strip keeps the old page's
     // colour while the page slides, then fades to the new one as the page lands,
     // so it never shows the arriving colour above the leaving page. iOS skips a
-    // CSS background transition there, so the fade is stepped every frame. The
-    // iOS back swipe (l1-snap), reduced motion and colour changes on the same page
-    // switch instantly. #app is opaque on phones, so this colour never frames the
+    // CSS background transition there, so the fade is stepped every frame. Going
+    // back home fades straight away, alongside the push. The iOS back swipe
+    // (l1-snap), reduced motion and colour changes on the same page switch
+    // instantly. #app is opaque on phones, so this colour never frames the
     // scaled-down home. Phones only: on wider screens html is the visible backdrop
     // around the app frame. dataset.pageTop is the colour being settled on.
     var pagePhone = matchMedia("(max-width: 639px)");
@@ -6745,7 +6748,7 @@
         pageTopFrame = requestAnimationFrame(step);
       })(start);
     }
-    function paintPageTop(colour, landsIn) {
+    function paintPageTop(colour, landsIn, fadeNow) {
       var root = document.documentElement;
       if (!pagePhone.matches) colour = "";
       if ((root.dataset.pageTop || "") === colour) return;
@@ -6755,6 +6758,7 @@
       pageTopTimer = pageTopFrame = 0;
       if (colour) root.dataset.pageTop = colour;
       else delete root.dataset.pageTop;
+      if (fadeNow && !pageCalm.matches) return fadePageTop(colour);
       if (!landsIn || pageCalm.matches) return setPageBackground(colour);
       var token = ++pageTopToken;
       pageTopTimer = setTimeout(function () {
